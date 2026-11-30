@@ -9657,6 +9657,37 @@ fi
     fi
 )
 
+# Exercise the real offset, with all recurring jobs enabled on the same router.
+(
+    eval "$(awk '/^jitter_offset\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "$LIB/helpers.sh")"
+    check_jitter_percent() { printf '%s' "$jitter_percent"; }
+    jitter_device_salt() { printf '%s' "$router"; }
+    collision=0
+    for jitter_percent in 15 25 40; do
+        for router in $(seq 1 100); do
+            fired=" 13 "
+            for iv in 30m 1h 3h 6h 12h; do
+                line="$(get_subscription_cron_line_for_interval "$iv")"
+                minutes="${line%% *}"
+                case "$minutes" in
+                    '*/30') minutes='0,30' ;;
+                esac
+                for minute in $(printf '%s' "$minutes" | tr ',' ' '); do
+                    case "$fired" in
+                        *" $minute "*) collision=1 ;;
+                    esac
+                    fired="$fired$minute "
+                done
+            done
+        done
+    done
+    if [ "$collision" -eq 0 ] && cron_field_matches '58,28' 28 && ! cron_field_matches '58,28' 13; then
+        echo 'subcron:jitter-no-recurring-collisions:OK'
+    else
+        echo 'subcron:jitter-no-recurring-collisions:FAIL'
+    fi
+)
+
 # ── The jobs never share a minute ─────────────────────────────────
 # Two jobs firing in the same minute would run two subscription_update processes
 # side by side, and those race on the pending-apply marker and on the sing-box

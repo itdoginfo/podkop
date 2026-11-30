@@ -2972,8 +2972,9 @@ dnsmasq_restore() {
 }
 
 add_cron_job() {
-    ## Future: make a check so that it doesn't recreate many times
-    local community_lists remote_domain_lists remote_subnet_lists update_interval
+    local section="$1"
+    local community_lists remote_domain_lists remote_subnet_lists update_interval cron_job current_crontab
+    local list_job_pattern='^.* /usr/bin/netshift list_update$'
     config_get community_lists "$section" "community_lists"
     config_get remote_domain_lists "$section" "remote_domain_lists"
     config_get remote_subnet_lists "$section" "remote_subnet_lists"
@@ -3004,12 +3005,16 @@ add_cron_job() {
     if [ -n "$community_lists" ] ||
         [ -n "$remote_domain_lists" ] ||
         [ -n "$remote_subnet_lists" ]; then
-        remove_cron_job
-        crontab -l | {
-            cat
-            echo "$cron_job"
-        } | crontab -
-        log "The cron job has been created: $cron_job"
+        current_crontab="$(crontab -l 2>/dev/null)"
+        [ "$(printf '%s\n' "$current_crontab" | grep "$list_job_pattern")" = "$cron_job" ] && return 0
+        if {
+            [ -z "$current_crontab" ] || printf '%s\n' "$current_crontab" | grep -v "$list_job_pattern"
+            printf '%s\n' "$cron_job"
+        } | crontab -; then
+            log "The cron job has been created: $cron_job"
+        else
+            log "Could not write the list update cron job" "error"
+        fi
     fi
 }
 
@@ -3104,8 +3109,22 @@ jitter_device_salt() {
         printf '%s' "$identity"
     else
         rm -f "$tmp"
-        printf '%s' "$identity"
     fi
+}
+
+# URLTest intervals vary by router as well as by section.
+jitter_urltest_interval() {
+    local percent identity
+
+    percent="$(check_jitter_percent)"
+    if [ "$percent" != 0 ]; then
+        identity="$(jitter_device_salt)"
+        if [ -n "$identity" ]; then
+            jitter_duration "$1" "urltest:$identity:$2" "$percent"
+            return
+        fi
+    fi
+    printf '%s' "$1"
 }
 
 # Move a minute by the jitter offset. The hour follows when the minute wraps.
@@ -3143,58 +3162,47 @@ get_subscription_cron_line_for_interval() {
     15 | 25 | 40) ;;
     *) percent=0 ;;
     esac
-    salt="cron:$1:$(jitter_device_salt 2> /dev/null)"
+    offset=0
+    if [ "$percent" != 0 ]; then
+        salt="$(jitter_device_salt 2>/dev/null)"
+        if [ -n "$salt" ]; then
+            if [ "$1" = 1d ]; then
+                offset="$(jitter_offset 60 "cron:$salt:${2:-$SUBSCRIPTION_UPDATE_TIME_DEFAULT}" "$percent")"
+            else
+                # Use the shortest recurrence as the bound for every job. At
+                # -7 the three-hour job starts on the hour; below it the hour
+                # would also have to change. Avoid the list update at :13.
+                offset="$(jitter_offset 30 "cron:$salt" "$percent")"
+                [ "$offset" -lt -7 ] && offset=-7
+                case "$offset" in
+                -4) offset=-3 ;;
+                6) offset=5 ;;
+                esac
+            fi
+        fi
+    fi
 
     case "$1" in
     "30m")
-        if [ "$percent" = "0" ]; then
-            echo "*/30 * * * * /usr/bin/netshift subscription_update 30m"
+        cron_minute=$(((offset + 60) % 60))
+        if [ "$offset" -eq 0 ]; then
+            cron_minute='*/30'
         else
-            offset="$(jitter_offset 30 "$salt" "$percent")"
-            cron_minute=$(((0 + offset) % 60))
-            [ "$cron_minute" -lt 0 ] && cron_minute=$((cron_minute + 60))
-            echo "$cron_minute,$(((cron_minute + 30) % 60)) * * * * /usr/bin/netshift subscription_update 30m"
+            cron_minute="$cron_minute,$(((cron_minute + 30) % 60))"
         fi
+        echo "$cron_minute * * * * /usr/bin/netshift subscription_update 30m"
         ;;
     "1h")
-        if [ "$percent" = "0" ]; then
-            echo "17 * * * * /usr/bin/netshift subscription_update 1h"
-        else
-            offset="$(jitter_offset 60 "$salt" "$percent")"
-            # shellcheck disable=SC2086
-            set -- $(jitter_shift_clock 17 0 "$offset")
-            echo "$1 * * * * /usr/bin/netshift subscription_update 1h"
-        fi
+        echo "$((17 + offset)) * * * * /usr/bin/netshift subscription_update 1h"
         ;;
     "3h")
-        if [ "$percent" = "0" ]; then
-            echo "7 */3 * * * /usr/bin/netshift subscription_update 3h"
-        else
-            offset="$(jitter_offset 60 "$salt" "$percent")"
-            # shellcheck disable=SC2086
-            set -- $(jitter_shift_clock 7 0 "$offset")
-            echo "$1 */3 * * * /usr/bin/netshift subscription_update 3h"
-        fi
+        echo "$((7 + offset)) */3 * * * /usr/bin/netshift subscription_update 3h"
         ;;
     "6h")
-        if [ "$percent" = "0" ]; then
-            echo "24 */6 * * * /usr/bin/netshift subscription_update 6h"
-        else
-            offset="$(jitter_offset 60 "$salt" "$percent")"
-            # shellcheck disable=SC2086
-            set -- $(jitter_shift_clock 24 0 "$offset")
-            echo "$1 */6 * * * /usr/bin/netshift subscription_update 6h"
-        fi
+        echo "$((24 + offset)) */6 * * * /usr/bin/netshift subscription_update 6h"
         ;;
     "12h")
-        if [ "$percent" = "0" ]; then
-            echo "40 */12 * * * /usr/bin/netshift subscription_update 12h"
-        else
-            offset="$(jitter_offset 60 "$salt" "$percent")"
-            # shellcheck disable=SC2086
-            set -- $(jitter_shift_clock 40 0 "$offset")
-            echo "$1 */12 * * * /usr/bin/netshift subscription_update 12h"
-        fi
+        echo "$((40 + offset)) */12 * * * /usr/bin/netshift subscription_update 12h"
         ;;
     "1d")
         # Optional $2: HH:MM to run at (default SUBSCRIPTION_UPDATE_TIME_DEFAULT).
@@ -3208,7 +3216,6 @@ get_subscription_cron_line_for_interval() {
         cron_minute="${cron_time##*:}"
         cron_minute="${cron_minute#0}"
         if [ "$percent" != "0" ]; then
-            offset="$(jitter_offset 60 "$salt:$cron_time" "$percent")"
             # shellcheck disable=SC2086
             set -- $(jitter_shift_clock "${cron_minute:-0}" "${cron_hour:-0}" "$offset")
             cron_minute="$1"
@@ -3300,13 +3307,16 @@ sync_subscription_cron_jobs() {
         esac
 
         printf '%s\n' "$cron_job" >> "$desired_crontab"
-        log "The subscription cron job has been created: $cron_job"
     done
 
     # Do not rewrite the persistent crontab on every apply when its contents
     # are already current. Some OpenWrt overlays are flash-backed.
     if ! cmp -s "$current_crontab" "$desired_crontab"; then
-        crontab - < "$desired_crontab"
+        if crontab - < "$desired_crontab"; then
+            log "Updated the subscription cron jobs"
+        else
+            log "Could not write the subscription cron jobs" "error"
+        fi
     fi
     rm -f "$current_crontab" "$desired_crontab"
 
@@ -3325,7 +3335,7 @@ cron_number() {
 }
 
 # True when a cron field (minute or hour) fires at the given number: "*", "*/N",
-# or that exact number (leading zeros allowed). Anything else (lists, ranges)
+# an exact number or a comma-separated list. Anything else (e.g. ranges)
 # counts as a match, so the collision warning errs on the side of speaking up.
 # $2 has no leading zero.
 cron_field_matches() {
@@ -3343,6 +3353,10 @@ cron_field_matches() {
         step="$(cron_number "$step")"
         [ "$step" -eq 0 ] && return 0
         [ $((value % step)) -eq 0 ]
+        ;;
+    *,*)
+        cron_field_matches "${field%%,*}" "$value" ||
+            cron_field_matches "${field#*,}" "$value"
         ;;
     *[!0-9]*) return 0 ;;
     *) [ "$(cron_number "$field")" = "$value" ] ;;
@@ -5022,7 +5036,7 @@ configure_outbound_handler() {
             config_get urltest_proxy_links "$section" "urltest_proxy_links"
             config_get udp_over_tcp "$section" "enable_udp_over_tcp"
             config_get urltest_check_interval "$section" "urltest_check_interval" "3m"
-            urltest_check_interval="$(jitter_duration "$urltest_check_interval" "urltest:${section}" "$(check_jitter_percent)")"
+            urltest_check_interval="$(jitter_urltest_interval "$urltest_check_interval" "$section")"
             config_get urltest_tolerance "$section" "urltest_tolerance" 50
             config_get urltest_testing_url "$section" "urltest_testing_url" "$LATENCY_TEST_URL_DEFAULT"
 
@@ -5076,7 +5090,7 @@ configure_outbound_handler() {
             config_get urltest_text_links "$section" "urltest_proxy_links_text"
             config_get udp_over_tcp "$section" "enable_udp_over_tcp"
             config_get urltest_check_interval "$section" "urltest_check_interval" "3m"
-            urltest_check_interval="$(jitter_duration "$urltest_check_interval" "urltest:${section}" "$(check_jitter_percent)")"
+            urltest_check_interval="$(jitter_urltest_interval "$urltest_check_interval" "$section")"
             config_get urltest_tolerance "$section" "urltest_tolerance" 50
             config_get urltest_testing_url "$section" "urltest_testing_url" "$LATENCY_TEST_URL_DEFAULT"
 
@@ -5113,7 +5127,7 @@ configure_outbound_handler() {
                 subscription_outbound_feeds_json
 
             config_get urltest_check_interval "$section" "urltest_check_interval" "3m"
-            urltest_check_interval="$(jitter_duration "$urltest_check_interval" "urltest:${section}" "$(check_jitter_percent)")"
+            urltest_check_interval="$(jitter_urltest_interval "$urltest_check_interval" "$section")"
             config_get urltest_tolerance "$section" "urltest_tolerance" 50
             config_get urltest_testing_url "$section" "urltest_testing_url" "$LATENCY_TEST_URL_DEFAULT"
             # Grouping mode (task-044): off | country | prefix. The new
