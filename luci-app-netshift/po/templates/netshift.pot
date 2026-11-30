@@ -3295,3 +3295,12 @@ msgstr ""
 
 msgid "Enter the name of another subscription section"
 msgstr ""
+
+msgid "Backup section for downloads"
+msgstr ""
+
+msgid "Name of a second Proxy or VPN section for subscription and list downloads. The last working path is tried first."
+msgstr ""
+
+msgid "Enter a different section name"
+msgstr ""

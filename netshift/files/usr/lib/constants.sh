@@ -387,6 +387,8 @@ SB_DNS_INBOUND_PORT_V6=5354
 SB_SERVICE_MIXED_INBOUND_TAG="service-mixed-in"
 SB_SERVICE_MIXED_INBOUND_ADDRESS="127.0.0.1"
 SB_SERVICE_MIXED_INBOUND_PORT=4534
+SB_SERVICE_BACKUP_INBOUND_PORT=4535
+SB_SERVICE_BACKUP_INBOUND_TAG="service-backup-in"
 # Outbounds
 SB_DIRECT_OUTBOUND_TAG="direct-out"
 # Subscription grouping (task-044). Default codepoint count for prefix-mode

@@ -788,19 +788,67 @@ section_has_usable_subscription_cache() {
     return "$found"
 }
 
+# The normal proxy is always the only path until a backup has been selected.
+# Both paths are loopback listeners bound to configured VPN/proxy sections.
+get_download_backup_proxy() {
+    local backup primary
+    config_get backup settings download_backup_section
+    config_get primary settings download_lists_via_proxy_section
+    case "$backup" in "" | *[!A-Za-z0-9_]*) return 1 ;; esac
+    [ "$backup" != "$primary" ] || return 1
+    printf '%s:%s' "$SB_SERVICE_MIXED_INBOUND_ADDRESS" "$SB_SERVICE_BACKUP_INBOUND_PORT"
+}
+
+# $1 fetch function, $2 URL, $3 output, $4 primary address, remaining fetch args.
+download_with_backup() {
+    local fetch="$1" url="$2" output="$3" primary="$4" backup marker key path first second
+    shift 4
+    DOWNLOAD_USED_PROXY="$primary"
+    if [ -z "$primary" ] || ! backup="$(get_download_backup_proxy)"; then
+        "$fetch" "$url" "$output" "$primary" "$@"
+        return "$?"
+    fi
+
+    key="$(printf '%s' "${url%%#*}" | md5sum)"
+    marker="$TMP_SING_BOX_FOLDER/download-paths/${key%% *}"
+    first="$primary" second="$backup"
+    if [ "$(cat "$marker" 2>/dev/null)" = "$backup" ]; then
+        first="$backup" second="$primary"
+    fi
+
+    [ "$#" -eq 0 ] || shift
+    for path in "$first" "$second"; do
+        if "$fetch" "$url" "$output" "$path" 1 "$@"; then
+            DOWNLOAD_USED_PROXY="$path"
+            mkdir -p "${marker%/*}" && printf '%s\n' "$path" > "$marker"
+            if [ "$path" = "$backup" ]; then
+                log "Download used backup proxy: host=$(url_host_for_log "$url")" "info"
+            fi
+            return 0
+        fi
+    done
+    return 1
+}
+
+download_with_backup_subscription() {
+    download_with_backup download_subscription "$@"
+}
+
 wait_for_subscription_connectivity() {
     local section="$1"
     local subscription_url="$2"
     local service_proxy_address="$3"
-    local attempts="${4:-12}"
+    local attempt backup=""s="${4:-12}"
     local wait="${5:-5}"
     local timeout="${6:-5}"
     local attempt
     local SUBSCRIPTION_HWID SUBSCRIPTION_DEVICE_OS SUBSCRIPTION_OS_VERSION SUBSCRIPTION_DEVICE_MODEL SUBSCRIPTION_USER_AGENT
 
     load_subscription_client_identity "$section"
+    [ -z "$service_proxy_address" ] || backup="$(get_download_backup_proxy)" || backup=""
     for attempt in $(seq 1 "$attempts"); do
-        if check_subscription_connectivity "$subscription_url" "$service_proxy_address" 1 0 "$timeout"; then
+        if check_subscription_connectivity "$subscription_url" "$service_proxy_address" 1 0 "$timeout" ||
+            { [ -n "$backup" ] && check_subscription_connectivity "$subscription_url" "$backup" 1 0 "$timeout"; }; then
             log "Subscription connectivity check passed for section '$section'" "info"
             return 0
         fi
@@ -850,7 +898,7 @@ download_subscription_into_cache() {
     local urlhash="$6"
     local tmpfile persist_tmpfile url_tmpfile rejected_cache_path tmp_hash rejected_hash validation_reason file_size fallback_tmp
     local configured_user_agent user_agent_cache_path cached_user_agent candidates_file
-    local effective_user_agent download_ok winning_user_agent ua_tmpfile
+    local effective_user_agent download_ok winning_user_agent ua_tmpfile DOWNLOAD_USED_PROXY="$service_proxy_address"
     local subscription_insecure subscription_format_preference
     local alt_user_agent alt_tmpfile best_count alt_count probed_marker
     local SUBSCRIPTION_HWID SUBSCRIPTION_DEVICE_OS SUBSCRIPTION_OS_VERSION SUBSCRIPTION_DEVICE_MODEL SUBSCRIPTION_USER_AGENT
@@ -915,7 +963,11 @@ download_subscription_into_cache() {
 
         log "Trying subscription User-Agent for section '$section': $effective_user_agent" "info"
 
-        if ! download_subscription "$subscription_url" "$tmpfile" "$service_proxy_address" 3 2 10 "$effective_user_agent" "$subscription_insecure"; then
+        local fetch=download_subscription
+        if [ -n "$service_proxy_address" ] && get_download_backup_proxy >/dev/null; then
+            fetch=download_with_backup_subscription
+        fi
+        if ! "$fetch" "$subscription_url" "$tmpfile" "$service_proxy_address" 3 2 10 "$effective_user_agent" "$subscription_insecure"; then
             log "Subscription download failed for section '$section' with User-Agent '$effective_user_agent'; trying next candidate" "warn"
             continue
         fi
@@ -1009,7 +1061,7 @@ download_subscription_into_cache() {
 
     # Traffic / expiry reported by the panel (best effort, never fails the refresh).
     subscription_refresh_info "$section" "$subscription_url" "$urlhash" "$winning_user_agent" \
-        "$service_proxy_address" "$subscription_insecure"
+        "$DOWNLOAD_USED_PROXY" "$subscription_insecure"
 
     rejected_cache_path="$(get_subscription_rejected_cache_path "$section" "$urlhash")"
     tmp_hash="$(md5sum "$tmpfile" 2>/dev/null | awk '{print $1}')"
@@ -3437,7 +3489,10 @@ list_update() {
         service_proxy_address="$(get_service_proxy_address)"
 
         if [ -n "$service_proxy_address" ]; then
-            if curl -s -x "http://$service_proxy_address" -m $curl_timeout https://github.com > /dev/null; then
+            local backup_proxy=""
+            backup_proxy="$(get_download_backup_proxy)" || backup_proxy=""
+            if curl -s -x "http://$service_proxy_address" -m "$curl_timeout" https://github.com > /dev/null ||
+                { [ -n "$backup_proxy" ] && curl -s -x "http://$backup_proxy" -m "$curl_timeout" https://github.com > /dev/null; }; then
                 echolog "✅ GitHub connection check passed (via proxy)"
                 passed=1
                 break
@@ -3462,7 +3517,11 @@ list_update() {
         return 1
     fi
 
-    refresh_community_catalog "$service_proxy_address" || log "Community catalogue refresh failed; retaining the cached catalogue" "debug"
+    if ! refresh_community_catalog "$service_proxy_address"; then
+        if [ -z "${backup_proxy:-}" ] || ! refresh_community_catalog "$backup_proxy"; then
+            log "Community catalogue refresh failed; retaining the cached catalogue" "debug"
+        fi
+    fi
 
     if ! ensure_nft_ready_for_list_update; then
         echolog "❌ NFT table is unavailable, cannot update lists"
@@ -7600,6 +7659,15 @@ sing_box_additional_inbounds() {
         fi
     fi
 
+    local backup_section
+    if [ -n "$(get_service_proxy_address)" ] && get_download_backup_proxy >/dev/null; then
+        config_get backup_section settings download_backup_section
+        if ! download_proxy_section_is_unavailable "$backup_section"; then
+            config="$(sing_box_cf_add_mixed_inbound_and_route_rule "$config" "$SB_SERVICE_BACKUP_INBOUND_TAG" \
+                "$SB_SERVICE_MIXED_INBOUND_ADDRESS" "$SB_SERVICE_BACKUP_INBOUND_PORT" "$(get_outbound_tag_by_section "$backup_section")")"
+        fi
+    fi
+
     MIXED_PROXY_PORTS_USED=""
     foreach_active_section configure_section_mixed_proxy "section"
 }
@@ -7607,6 +7675,10 @@ sing_box_additional_inbounds() {
 # The ports the section proxies may not use: the ones NetShift itself listens on.
 mixed_proxy_port_is_reserved() {
     case "$1" in
+    "$SB_SERVICE_BACKUP_INBOUND_PORT")
+        [ -n "$(get_service_proxy_address)" ] && get_download_backup_proxy > /dev/null
+        return "$?"
+        ;;
     "$SB_SERVICE_MIXED_INBOUND_PORT" | "$SB_TPROXY_INBOUND_PORT" | "$SB_TPROXY_INBOUND_PORT_V6" | "$SB_CLASH_API_CONTROLLER_PORT" | "$SB_DNS_INBOUND_PORT" | "$SB_DNS_INBOUND_PORT_V6") return 0 ;;
     esac
     return 1
@@ -7781,7 +7853,7 @@ import_community_service_subnet_list_handler() {
     tmpfile=$(mktemp)
     http_proxy_address="$(get_service_proxy_address)"
 
-    download_to_file "$url" "$tmpfile" "$http_proxy_address"
+    download_with_backup download_to_file "$url" "$tmpfile" "$http_proxy_address" 3
 
     if [ $? -ne 0 ] || [ ! -s "$tmpfile" ]; then
         if [ "$service" = "telegram" ]; then
@@ -7843,7 +7915,7 @@ import_domains_from_remote_plain_file() {
     tmpfile=$(mktemp)
     http_proxy_address="$(get_service_proxy_address)"
 
-    download_to_file "$url" "$tmpfile" "$http_proxy_address"
+    download_with_backup download_to_file "$url" "$tmpfile" "$http_proxy_address" 3
 
     if [ $? -ne 0 ] || [ ! -s "$tmpfile" ]; then
         log "Download $url list failed" "error"
@@ -7912,7 +7984,7 @@ import_subnets_from_remote_json_file() {
     subnets_tmpfile="$(mktemp)"
     http_proxy_address="$(get_service_proxy_address)"
 
-    download_to_file "$url" "$json_tmpfile" "$http_proxy_address"
+    download_with_backup download_to_file "$url" "$json_tmpfile" "$http_proxy_address" 3
 
     if [ $? -ne 0 ] || [ ! -s "$json_tmpfile" ]; then
         log "Download $url list failed" "error"
@@ -7935,7 +8007,7 @@ import_subnets_from_remote_srs_file() {
     subnets_tmpfile="$(mktemp)"
     http_proxy_address="$(get_service_proxy_address)"
 
-    download_to_file "$url" "$binary_tmpfile" "$http_proxy_address"
+    download_with_backup download_to_file "$url" "$binary_tmpfile" "$http_proxy_address" 3
 
     if [ $? -ne 0 ] || [ ! -s "$binary_tmpfile" ]; then
         log "Download $url list failed" "error"
@@ -7962,7 +8034,7 @@ import_subnets_from_remote_plain_file() {
     tmpfile=$(mktemp)
     http_proxy_address="$(get_service_proxy_address)"
 
-    download_to_file "$url" "$tmpfile" "$http_proxy_address"
+    download_with_backup download_to_file "$url" "$tmpfile" "$http_proxy_address" 3
 
     if [ $? -ne 0 ] || [ ! -s "$tmpfile" ]; then
         log "Download $url list failed" "error"

@@ -2332,3 +2332,12 @@ msgstr "Укажите имя другой включённой секции с 
 
 msgid "Enter the name of another subscription section"
 msgstr "Укажите имя другой секции с подпиской"
+
+msgid "Backup section for downloads"
+msgstr "Резервная секция для загрузок"
+
+msgid "Name of a second Proxy or VPN section for subscription and list downloads. The last working path is tried first."
+msgstr "Имя второй секции Proxy или VPN для загрузки подписок и списков. Сначала используется путь, который сработал в прошлый раз."
+
+msgid "Enter a different section name"
+msgstr "Укажите имя другой секции"

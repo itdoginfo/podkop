@@ -66,7 +66,7 @@
     "call": "A few minutes after the router has started.",
     "key": "A few minutes after the router has started.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1048"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1063"
     ]
   },
   {
@@ -129,7 +129,7 @@
     "call": "Add a server: pick one or type scheme://host",
     "key": "Add a server: pick one or type scheme://host",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:451"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:466"
     ]
   },
   {
@@ -185,7 +185,7 @@
     "call": "Adds UDP ports 500 and 4500 (the IKE and NAT-T tunnel of the operator's ePDG) to the ports that go out directly. A call over Wi-Fi is not accepted by the operator from a foreign exit address of a tunnel. Added to the list above; nothing else changes.",
     "key": "Adds UDP ports 500 and 4500 (the IKE and NAT-T tunnel of the operator's ePDG) to the ports that go out directly. A call over Wi-Fi is not accepted by the operator from a foreign exit address of a tunnel. Added to the list above; nothing else changes.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:816"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:831"
     ]
   },
   {
@@ -207,7 +207,7 @@
     "key": "Advanced",
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:39",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:41"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:45"
     ]
   },
   {
@@ -229,7 +229,7 @@
     "call": "All QUIC (UDP/443)",
     "key": "All QUIC (UDP/443)",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1335"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1381"
     ]
   },
   {
@@ -250,7 +250,7 @@
     "call": "Allows access to YACD from the WAN. Make sure to open the appropriate port in your firewall.",
     "key": "Allows access to YACD from the WAN. Make sure to open the appropriate port in your firewall.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1291"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1335"
     ]
   },
   {
@@ -342,14 +342,14 @@
     "call": "Automatic (first working)",
     "key": "Automatic (first working)",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:676"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:691"
     ]
   },
   {
     "call": "Automatic updates",
     "key": "Automatic updates",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1011"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1026"
     ]
   },
   {
@@ -364,6 +364,13 @@
     "key": "Back",
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/netshift.js:79"
+    ]
+  },
+  {
+    "call": "Backup section for downloads",
+    "key": "Backup section for downloads",
+    "places": [
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1274"
     ]
   },
   {
@@ -384,21 +391,21 @@
     "call": "Block direct connections to known public DoH servers (Cloudflare, Google, Quad9, OpenDNS, AdGuard, Yandex) so apps cannot bypass router DNS filtering.",
     "key": "Block direct connections to known public DoH servers (Cloudflare, Google, Quad9, OpenDNS, AdGuard, Yandex) so apps cannot bypass router DNS filtering.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1344"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1390"
     ]
   },
   {
     "call": "Block DoH Servers",
     "key": "Block DoH Servers",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1343"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1389"
     ]
   },
   {
     "call": "Block Leaks When Tunnel Is Down",
     "key": "Block Leaks When Tunnel Is Down",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1355"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1401"
     ]
   },
   {
@@ -419,7 +426,7 @@
     "call": "Bootstrap DNS server",
     "key": "Bootstrap DNS server",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:564"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:577"
     ]
   },
   {
@@ -475,21 +482,21 @@
     "call": "Bypass sing-box for excluded IPs",
     "key": "Bypass sing-box for excluded IPs",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1170"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1189"
     ]
   },
   {
     "call": "Cache File Path",
     "key": "Cache File Path",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1453"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1499"
     ]
   },
   {
     "call": "Cache file path cannot be empty",
     "key": "Cache file path cannot be empty",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1467"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1513"
     ]
   },
   {
@@ -513,7 +520,7 @@
     "call": "cergo666/netshift (fork builds)",
     "key": "cergo666/netshift (fork builds)",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1002"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1017"
     ]
   },
   {
@@ -541,14 +548,14 @@
     "call": "Check after boot",
     "key": "Check after boot",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1047"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1062"
     ]
   },
   {
     "call": "Check on schedule",
     "key": "Check on schedule",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1058"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1073"
     ]
   },
   {
@@ -615,7 +622,7 @@
     "call": "Checks for new releases of NetShift and sing-box and installs them by itself. Before the update and after it, NetShift checks that it works (sing-box answers and a proxy or VPN section reaches the internet). If it stops working after an update, the previous version is installed again and the release that broke it is skipped from then on. Nothing is updated while NetShift does not work.",
     "key": "Checks for new releases of NetShift and sing-box and installs them by itself. Before the update and after it, NetShift checks that it works (sing-box answers and a proxy or VPN section reaches the internet). If it stops working after an update, the previous version is installed again and the release that broke it is skipped from then on. Nothing is updated while NetShift does not work.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1012"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1027"
     ]
   },
   {
@@ -750,7 +757,7 @@
     "call": "Config File Path",
     "key": "Config File Path",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1439"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1485"
     ]
   },
   {
@@ -895,7 +902,7 @@
     "key": "Dashboard",
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/netshift.js:113",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:36"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:38"
     ]
   },
   {
@@ -909,7 +916,7 @@
     "call": "Dashboard tiles, YACD web dashboard access and remote-access protection",
     "key": "Dashboard tiles, YACD web dashboard access and remote-access protection",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:37"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:39"
     ]
   },
   {
@@ -930,14 +937,14 @@
     "call": "Delay in milliseconds before reloading NetShift after interface UP",
     "key": "Delay in milliseconds before reloading NetShift after interface UP",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:979"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:994"
     ]
   },
   {
     "call": "Delay value cannot be empty",
     "key": "Delay value cannot be empty",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:986"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1001"
     ]
   },
   {
@@ -959,7 +966,7 @@
     "call": "Detect the EDNS Client Subnet from the WAN",
     "key": "Detect the EDNS Client Subnet from the WAN",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:660"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:673"
     ]
   },
   {
@@ -1056,7 +1063,7 @@
     "key": "Directly",
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:213",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:226"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:234"
     ]
   },
   {
@@ -1070,7 +1077,7 @@
     "call": "Disable QUIC",
     "key": "Disable QUIC",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1328"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1374"
     ]
   },
   {
@@ -1084,7 +1091,7 @@
     "call": "Disable the QUIC protocol to improve compatibility or fix issues with video streaming. Only the QUIC that goes through the tunnel: the app falls back to TCP, traffic that goes out directly is not touched. All QUIC: also the QUIC that goes out directly, every UDP/443 packet from the network is refused.",
     "key": "Disable the QUIC protocol to improve compatibility or fix issues with video streaming. Only the QUIC that goes through the tunnel: the app falls back to TCP, traffic that goes out directly is not touched. All QUIC: also the QUIC that goes out directly, every UDP/443 packet from the network is refused.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1329"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1375"
     ]
   },
   {
@@ -1120,7 +1127,7 @@
     "call": "DNS forwarding by zone",
     "key": "DNS forwarding by zone",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:588"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:601"
     ]
   },
   {
@@ -1172,7 +1179,7 @@
     "call": "DNS Rewrite TTL",
     "key": "DNS Rewrite TTL",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:613"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:626"
     ]
   },
   {
@@ -1217,14 +1224,14 @@
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:183",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1390",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:541"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:554"
     ]
   },
   {
     "call": "DNS servers",
     "key": "DNS servers",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:56"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:62"
     ]
   },
   {
@@ -1294,7 +1301,7 @@
     "call": "Dont Touch My DHCP!",
     "key": "Dont Touch My DHCP!",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1395"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1441"
     ]
   },
   {
@@ -1317,36 +1324,36 @@
     "call": "Download components via Proxy/VPN",
     "key": "Download components via Proxy/VPN",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1255"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1299"
     ]
   },
   {
     "call": "Download Lists via Proxy/VPN",
     "key": "Download Lists via Proxy/VPN",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1208"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1227"
     ]
   },
   {
     "call": "Download Lists via specific proxy section",
     "key": "Download Lists via specific proxy section",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1218"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1237"
     ]
   },
   {
     "call": "Download sing-box, NetShift packages and release information through the proxy section selected below. Useful when GitHub is blocked; a failed download falls back to a direct connection.",
     "key": "Download sing-box, NetShift packages and release information through the proxy section selected below. Useful when GitHub is blocked; a failed download falls back to a direct connection.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1256"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1300"
     ]
   },
   {
     "call": "Downloading all lists via specific Proxy/VPN",
     "key": "Downloading all lists via specific Proxy/VPN",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1209",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1219"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1228",
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1238"
     ]
   },
   {
@@ -1417,7 +1424,7 @@
     "call": "EDNS Client Subnet",
     "key": "EDNS Client Subnet",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:698"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:713"
     ]
   },
   {
@@ -1445,14 +1452,14 @@
     "call": "Enable IPv6 Support",
     "key": "Enable IPv6 Support",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1315"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1359"
     ]
   },
   {
     "call": "Enable IPv6 TProxy routing, IPv6 DNS inbound, and IPv6 FakeIP support.",
     "key": "Enable IPv6 TProxy routing, IPv6 DNS inbound, and IPv6 FakeIP support.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1316"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1360"
     ]
   },
   {
@@ -1466,7 +1473,7 @@
     "call": "Enable Output Network Interface",
     "key": "Enable Output Network Interface",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:881"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:896"
     ]
   },
   {
@@ -1480,12 +1487,19 @@
     "call": "Enable YACD",
     "key": "Enable YACD",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1280"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1324"
     ]
   },
   {
     "call": "Enable YACD WAN Access",
     "key": "Enable YACD WAN Access",
+    "places": [
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1334"
+    ]
+  },
+  {
+    "call": "Enter a different section name",
+    "key": "Enter a different section name",
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1290"
     ]
@@ -1579,7 +1593,7 @@
     "key": "Every 12 hours",
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:665",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1061"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1076"
     ]
   },
   {
@@ -1645,7 +1659,7 @@
     "key": "Every day",
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:666",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1062"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1077"
     ]
   },
   {
@@ -1660,7 +1674,7 @@
     "call": "Every week (Sunday)",
     "key": "Every week (Sunday)",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1063"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1078"
     ]
   },
   {
@@ -1674,21 +1688,21 @@
     "call": "Exclude BitTorrent",
     "key": "Exclude BitTorrent",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1383"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1429"
     ]
   },
   {
     "call": "Exclude NTP",
     "key": "Exclude NTP",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1371"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1417"
     ]
   },
   {
     "call": "Exclude NTP protocol traffic from the tunnel to prevent it from being routed through the proxy or VPN",
     "key": "Exclude NTP protocol traffic from the tunnel to prevent it from being routed through the proxy or VPN",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1372"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1418"
     ]
   },
   {
@@ -1758,7 +1772,7 @@
     "call": "Fail-closed kill switch: while NetShift is not intercepting traffic — service restart or sing-box crash/recovery — traffic bound for proxied destinations is blocked instead of leaking straight to the internet, and DNS is not handed back to the direct resolvers, so proxied domains wait too. Boot before NetShift's first start is not covered.",
     "key": "Fail-closed kill switch: while NetShift is not intercepting traffic — service restart or sing-box crash/recovery — traffic bound for proxied destinations is blocked instead of leaking straight to the internet, and DNS is not handed back to the direct resolvers, so proxied domains wait too. Boot before NetShift's first start is not covered.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1356"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1402"
     ]
   },
   {
@@ -1893,7 +1907,7 @@
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:172",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1375",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:531"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:544"
     ]
   },
   {
@@ -1935,14 +1949,14 @@
     "call": "from the router",
     "key": "from the router",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:257"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:266"
     ]
   },
   {
     "call": "From the update source chosen above.",
     "key": "From the update source chosen above.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1024"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1039"
     ]
   },
   {
@@ -1977,7 +1991,7 @@
     "call": "GitHub mirrors for downloads",
     "key": "GitHub mirrors for downloads",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1126"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1145"
     ]
   },
   {
@@ -2033,7 +2047,7 @@
     "call": "HH:MM, router time. Every 12 hours: at this time and twelve hours later.",
     "key": "HH:MM, router time. Every 12 hours: at this time and twelve hours later.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1073"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1088"
     ]
   },
   {
@@ -2049,7 +2063,7 @@
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:184",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1391",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:542"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:555"
     ]
   },
   {
@@ -2072,7 +2086,7 @@
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:168",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1369",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:524"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:537"
     ]
   },
   {
@@ -2167,21 +2181,21 @@
     "call": "Interface Monitoring",
     "key": "Interface Monitoring",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:944"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:959"
     ]
   },
   {
     "call": "Interface Monitoring Delay",
     "key": "Interface Monitoring Delay",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:978"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:993"
     ]
   },
   {
     "call": "Interface monitoring for Bad WAN",
     "key": "Interface monitoring for Bad WAN",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:945"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:960"
     ]
   },
   {
@@ -2764,7 +2778,7 @@
     "call": "Last automatic update",
     "key": "Last automatic update",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1091"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1108"
     ]
   },
   {
@@ -2785,7 +2799,7 @@
     "call": "Latency test URL",
     "key": "Latency test URL",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1405"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1451"
     ]
   },
   {
@@ -2835,28 +2849,28 @@
     "call": "List Update Frequency",
     "key": "List Update Frequency",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1182"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1201"
     ]
   },
   {
     "call": "List update schedule and the way lists and components are downloaded",
     "key": "List update schedule and the way lists and components are downloaded",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:32"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:34"
     ]
   },
   {
     "call": "Lists & Updates",
     "key": "Lists & Updates",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:31"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:33"
     ]
   },
   {
     "call": "Loading...",
     "key": "Loading...",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1099"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1116"
     ]
   },
   {
@@ -2877,7 +2891,7 @@
     "call": "Log Level",
     "key": "Log Level",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1490"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1536"
     ]
   },
   {
@@ -2893,7 +2907,7 @@
     "call": "main",
     "key": "main",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:198"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:206"
     ]
   },
   {
@@ -2992,7 +3006,7 @@
     "call": "Monitored Interfaces",
     "key": "Monitored Interfaces",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:954"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:969"
     ]
   },
   {
@@ -3013,14 +3027,14 @@
     "call": "Move down",
     "key": "Move down",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:338"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:355"
     ]
   },
   {
     "call": "Move up",
     "key": "Move up",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:325"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:342"
     ]
   },
   {
@@ -3029,7 +3043,7 @@
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1328",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1487",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:259"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:268"
     ]
   },
   {
@@ -3051,6 +3065,13 @@
     "key": "NaiveProxy client removed",
     "places": [
       "src/netshift/tabs/manager/initController.ts:286"
+    ]
+  },
+  {
+    "call": "Name of a second Proxy or VPN section for subscription and list downloads. The last working path is tried first.",
+    "key": "Name of a second Proxy or VPN section for subscription and list downloads. The last working path is tried first.",
+    "places": [
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1275"
     ]
   },
   {
@@ -3079,7 +3100,7 @@
     "call": "NetShift update source",
     "key": "NetShift update source",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:996"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1011"
     ]
   },
   {
@@ -3093,7 +3114,7 @@
     "call": "NetShift will not modify your DHCP configuration",
     "key": "NetShift will not modify your DHCP configuration",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1396"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1442"
     ]
   },
   {
@@ -3121,7 +3142,7 @@
     "call": "no address",
     "key": "no address",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:683"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:698"
     ]
   },
   {
@@ -3130,7 +3151,7 @@
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1328",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1486",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:252"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:260"
     ]
   },
   {
@@ -3151,9 +3172,9 @@
     "call": "No run yet",
     "key": "No run yet",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1102",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1114",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1117"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1119",
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1133",
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1136"
     ]
   },
   {
@@ -3276,7 +3297,7 @@
     "call": "Notify about new versions",
     "key": "Notify about new versions",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1196"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1215"
     ]
   },
   {
@@ -3291,8 +3312,8 @@
     "key": "Off",
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:714",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1060",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1333"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1075",
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1379"
     ]
   },
   {
@@ -3306,7 +3327,7 @@
     "call": "One entry per line: \"zone server\", for example \"ru 77.88.8.8\" sends the zone .ru and all its subdomains to that DNS server directly, the way a \"server=/ru/77.88.8.8\" line does in the dnsmasq config. The server is an IP address, optionally with #port. The names of these zones get their real addresses, not FakeIP, so they are not routed by domain; the entries are applied to dnsmasq unless \"Dont Touch My DHCP\" is on.",
     "key": "One entry per line: \"zone server\", for example \"ru 77.88.8.8\" sends the zone .ru and all its subdomains to that DNS server directly, the way a \"server=/ru/77.88.8.8\" line does in the dnsmasq config. The server is an IP address, optionally with #port. The names of these zones get their real addresses, not FakeIP, so they are not routed by domain; the entries are applied to dnsmasq unless \"Dont Touch My DHCP\" is on.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:589"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:602"
     ]
   },
   {
@@ -3327,21 +3348,21 @@
     "call": "Only QUIC through the tunnel",
     "key": "Only QUIC through the tunnel",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1334"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1380"
     ]
   },
   {
     "call": "Only these TCP ports take the tunnel",
     "key": "Only these TCP ports take the tunnel",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:827"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:842"
     ]
   },
   {
     "call": "Only these UDP ports take the tunnel",
     "key": "Only these UDP ports take the tunnel",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:848"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:863"
     ]
   },
   {
@@ -3376,7 +3397,7 @@
     "call": "Optional: https:// addresses of GitHub mirrors, for when GitHub is hard to reach. A mirror is tried only after the direct download failed, and is put in front of the full GitHub address (for example https://gh-proxy.com/). What a mirror returns is not signed, so list only a mirror you trust: it supplies the downloaded packages (checksum lists are always read from GitHub itself). Empty: no mirror.",
     "key": "Optional: https:// addresses of GitHub mirrors, for when GitHub is hard to reach. A mirror is tried only after the direct download failed, and is put in front of the full GitHub address (for example https://gh-proxy.com/). What a mirror returns is not signed, so list only a mirror you trust: it supplies the downloaded packages (checksum lists are always read from GitHub itself). Empty: no mirror.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1127"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1146"
     ]
   },
   {
@@ -3426,7 +3447,7 @@
     "call": "Output Network Interface",
     "key": "Output Network Interface",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:891"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:906"
     ]
   },
   {
@@ -3435,7 +3456,7 @@
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:174",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1374",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:533"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:546"
     ]
   },
   {
@@ -3449,21 +3470,21 @@
     "call": "Path must be absolute (start with /)",
     "key": "Path must be absolute (start with /)",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1471"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1517"
     ]
   },
   {
     "call": "Path must contain at least one directory (like /tmp/cache.db)",
     "key": "Path must contain at least one directory (like /tmp/cache.db)",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1480"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1526"
     ]
   },
   {
     "call": "Path must end with cache.db",
     "key": "Path must end with cache.db",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1475"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1521"
     ]
   },
   {
@@ -3496,7 +3517,7 @@
     "call": "Plain DNS (port 53) of the devices in the source interfaces is redirected to the router even when a device asks another server, such as a hard-coded 8.8.8.8. Without it such devices never get the FakeIP answers that routing by domain depends on. DNS over TLS/HTTPS is not touched.",
     "key": "Plain DNS (port 53) of the devices in the source interfaces is redirected to the router even when a device asks another server, such as a hard-coded 8.8.8.8. Without it such devices never get the FakeIP answers that routing by domain depends on. DNS over TLS/HTTPS is not touched.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:870"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:885"
     ]
   },
   {
@@ -3547,7 +3568,7 @@
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:173",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1373",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:532"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:545"
     ]
   },
   {
@@ -3569,7 +3590,7 @@
     "call": "Protocol toggles, file paths and logging. Block DoH only after switching upstream DNS to UDP or DoT.",
     "key": "Protocol toggles, file paths and logging. Block DoH only after switching upstream DNS to UDP or DoT.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:42"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:46"
     ]
   },
   {
@@ -3632,7 +3653,7 @@
     "call": "Refresh",
     "key": "Refresh",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:212"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:220"
     ]
   },
   {
@@ -3696,7 +3717,7 @@
     "key": "Remove",
     "places": [
       "src/netshift/tabs/manager/cards.ts:424",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:351"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:368"
     ]
   },
   {
@@ -3775,8 +3796,8 @@
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/connections.js:82",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/connections.js:151",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:297",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:476"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:312",
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:491"
     ]
   },
   {
@@ -3790,7 +3811,7 @@
     "call": "Route BitTorrent traffic directly, bypassing the proxy or VPN. Some providers block subscriptions when they detect torrent traffic.",
     "key": "Route BitTorrent traffic directly, bypassing the proxy or VPN. Some providers block subscriptions when they detect torrent traffic.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1384"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1430"
     ]
   },
   {
@@ -3827,7 +3848,7 @@
     "call": "Routing Excluded IPs",
     "key": "Routing Excluded IPs",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1146"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1165"
     ]
   },
   {
@@ -3925,14 +3946,14 @@
     "call": "scheme://host[:port][/path], then Enter",
     "key": "scheme://host[:port][/path], then Enter",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:452"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:467"
     ]
   },
   {
     "call": "scheme://host[:port][/path], where scheme is udp, tcp, dot, doh, doh3 or doq. The first server is the main one. Choose for each server whether its queries go directly or through the proxy/VPN of a section (bootstrap DNS always stays direct). The time is measured from the router, through the tunnel for the servers that go through one, with the routes saved last.",
     "key": "scheme://host[:port][/path], where scheme is udp, tcp, dot, doh, doh3 or doq. The first server is the main one. Choose for each server whether its queries go directly or through the proxy/VPN of a section (bootstrap DNS always stays direct). The time is measured from the router, through the tunnel for the servers that go through one, with the routes saved last.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:57"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:63"
     ]
   },
   {
@@ -3953,7 +3974,7 @@
     "call": "Secret key for authenticating remote access to YACD when WAN access is enabled.",
     "key": "Secret key for authenticating remote access to YACD when WAN access is enabled.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1304"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1348"
     ]
   },
   {
@@ -4002,7 +4023,7 @@
     "call": "Select how often the domain or subnet lists are updated automatically",
     "key": "Select how often the domain or subnet lists are updated automatically",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1183"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1202"
     ]
   },
   {
@@ -4030,14 +4051,14 @@
     "call": "Select or enter path for sing-box cache file. Change this ONLY if you know what you are doing",
     "key": "Select or enter path for sing-box cache file. Change this ONLY if you know what you are doing",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1454"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1500"
     ]
   },
   {
     "call": "Select path for sing-box config file. Change this ONLY if you know what you are doing",
     "key": "Select path for sing-box config file. Change this ONLY if you know what you are doing",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1440"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1486"
     ]
   },
   {
@@ -4051,21 +4072,21 @@
     "call": "Select the log level for sing-box",
     "key": "Select the log level for sing-box",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1491"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1537"
     ]
   },
   {
     "call": "Select the network interface from which the traffic will originate",
     "key": "Select the network interface from which the traffic will originate",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:736"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:751"
     ]
   },
   {
     "call": "Select the network interface to which the traffic will originate",
     "key": "Select the network interface to which the traffic will originate",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:892"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:907"
     ]
   },
   {
@@ -4079,7 +4100,7 @@
     "call": "Select the WAN interfaces to be monitored",
     "key": "Select the WAN interfaces to be monitored",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:955"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:970"
     ]
   },
   {
@@ -4128,14 +4149,14 @@
     "call": "Send LAN DNS queries to the router",
     "key": "Send LAN DNS queries to the router",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:869"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:884"
     ]
   },
   {
     "call": "Send this IP address or prefix with every DNS query (EDNS Client Subnet, RFC 7871), so geo-distributed services resolve to the node closest to you. Leave empty to disable. The detected WAN subnets are offered in the list.",
     "key": "Send this IP address or prefix with every DNS query (EDNS Client Subnet, RFC 7871), so geo-distributed services resolve to the node closest to you. Leave empty to disable. The detected WAN subnets are offered in the list.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:699"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:714"
     ]
   },
   {
@@ -4163,8 +4184,8 @@
     "call": "Server",
     "key": "Server",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:279",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:475"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:290",
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:490"
     ]
   },
   {
@@ -4194,14 +4215,14 @@
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:167",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1368",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:523"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:536"
     ]
   },
   {
     "call": "Show a notice on the dashboard when a newer NetShift or sing-box-extended version is out. When the dashboard is opened and the last check is more than a day old, the router asks GitHub once in the background; nothing is installed.",
     "key": "Show a notice on the dashboard when a newer NetShift or sing-box-extended version is out. When the dashboard is opened and the last check is more than a day old, the router asks GitHub once in the background; nothing is installed.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1197"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1216"
     ]
   },
   {
@@ -4216,7 +4237,7 @@
     "call": "Show the tiles on the dashboard",
     "key": "Show the tiles on the dashboard",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1267"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1311"
     ]
   },
   {
@@ -4288,7 +4309,7 @@
     "call": "sing-box-extended and its lite build. The stock sing-box comes from the firmware packages and cannot be rolled back, so it is not updated automatically.",
     "key": "sing-box-extended and its lite build. The stock sing-box comes from the firmware packages and cannot be rolled back, so it is not updated automatically.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1035"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1050"
     ]
   },
   {
@@ -4345,14 +4366,14 @@
     "call": "Source Network Interface",
     "key": "Source Network Interface",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:735"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:750"
     ]
   },
   {
     "call": "Specify a local IP address to be excluded from routing",
     "key": "Specify a local IP address to be excluded from routing",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1147"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1166"
     ]
   },
   {
@@ -4564,7 +4585,7 @@
     "call": "Take the subnet from a WAN interface: its public address, or, when the interface has a private (NAT) address, the address the internet sees (looked up once and remembered). The value below is used when no address can be determined. IPv4 only, the /24 of the address.",
     "key": "Take the subnet from a WAN interface: its public address, or, when the interface has a private (NAT) address, the address the internet sees (looked up once and remembered). The value below is used when no address can be determined. IPv4 only, the /24 of the address.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:661"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:674"
     ]
   },
   {
@@ -4578,7 +4599,7 @@
     "call": "TCP ports that always go directly",
     "key": "TCP ports that always go directly",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:773"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:788"
     ]
   },
   {
@@ -4600,8 +4621,8 @@
     "key": "Testing...",
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1465",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:373",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:388"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:390",
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:405"
     ]
   },
   {
@@ -4690,7 +4711,7 @@
     "call": "The DNS server used to look up the IP address of an upstream DNS server",
     "key": "The DNS server used to look up the IP address of an upstream DNS server",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:565"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:578"
     ]
   },
   {
@@ -4711,7 +4732,7 @@
     "call": "The installed core (%s) is older: only the first server is used.",
     "key": "The installed core (%s) is older: only the first server is used.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:529"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:542"
     ]
   },
   {
@@ -4862,22 +4883,22 @@
     "places": [
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1490",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1494",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:408",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:411"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:423",
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:426"
     ]
   },
   {
     "call": "The tiles with the traffic, the total traffic, the system information and the services above the lists of servers. Turn them off to leave only the servers.",
     "key": "The tiles with the traffic, the total traffic, the system information and the services above the lists of servers. Turn them off to leave only the servers.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1268"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1312"
     ]
   },
   {
     "call": "The URL the dashboard uses to measure server latency. Change it if the default is slow or blocked in your region.",
     "key": "The URL the dashboard uses to measure server latency. Change it if the default is slow or blocked in your region.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1406"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1452"
     ]
   },
   {
@@ -4905,7 +4926,7 @@
     "call": "This core is built without QUIC: DoH3 and DoQ servers are replaced by DoH and DoT.",
     "key": "This core is built without QUIC: DoH3 and DoQ servers are replaced by DoH and DoT.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:65"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:71"
     ]
   },
   {
@@ -4926,21 +4947,21 @@
     "call": "This server is already in the list",
     "key": "This server is already in the list",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:432"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:447"
     ]
   },
   {
     "call": "Through %s",
     "key": "Through %s",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:230"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:238"
     ]
   },
   {
     "call": "Through %s (not available)",
     "key": "Through %s (not available)",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:231"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:239"
     ]
   },
   {
@@ -4954,8 +4975,8 @@
     "call": "Time",
     "key": "Time",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:316",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:477"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:333",
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:492"
     ]
   },
   {
@@ -4969,14 +4990,14 @@
     "call": "Time in seconds for DNS record caching (default: 60)",
     "key": "Time in seconds for DNS record caching (default: 60)",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:614"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:627"
     ]
   },
   {
     "call": "Time of the check",
     "key": "Time of the check",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1072"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1087"
     ]
   },
   {
@@ -5015,21 +5036,21 @@
     "call": "Traffic of the IP addresses listed above never enters sing-box: the router sends it out directly, which saves CPU (a streaming TV, a game console). They also skip Fully Routed IPs and Global Proxy.",
     "key": "Traffic of the IP addresses listed above never enters sing-box: the router sends it out directly, which saves CPU (a streaming TV, a game console). They also skip Fully Routed IPs and Global Proxy.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1171"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1190"
     ]
   },
   {
     "call": "Traffic to these TCP ports never takes the tunnel, even for a domain or a subnet that is routed through it. Ports and ranges, separated by commas, for example: 22, 25, 6881-6889.",
     "key": "Traffic to these TCP ports never takes the tunnel, even for a domain or a subnet that is routed through it. Ports and ranges, separated by commas, for example: 22, 25, 6881-6889.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:774"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:789"
     ]
   },
   {
     "call": "Traffic to these UDP ports never takes the tunnel (voice calls, games, NTP). Ports and ranges, separated by commas.",
     "key": "Traffic to these UDP ports never takes the tunnel (voice calls, games, NTP). Ports and ranges, separated by commas.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:795"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:810"
     ]
   },
   {
@@ -5050,14 +5071,14 @@
     "call": "TTL must be a positive number",
     "key": "TTL must be a positive number",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:625"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:638"
     ]
   },
   {
     "call": "TTL value cannot be empty",
     "key": "TTL value cannot be empty",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:620"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:633"
     ]
   },
   {
@@ -5086,7 +5107,7 @@
     "call": "UDP ports that always go directly",
     "key": "UDP ports that always go directly",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:794"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:809"
     ]
   },
   {
@@ -5158,14 +5179,14 @@
     "call": "Update NetShift automatically",
     "key": "Update NetShift automatically",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1023"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1038"
     ]
   },
   {
     "call": "Update sing-box automatically",
     "key": "Update sing-box automatically",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1034"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1049"
     ]
   },
   {
@@ -5307,14 +5328,14 @@
     "call": "Use an https:// address, for example https://gh-proxy.com/",
     "key": "Use an https:// address, for example https://gh-proxy.com/",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1139"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1158"
     ]
   },
   {
     "call": "Use HH:MM, for example 04:30",
     "key": "Use HH:MM, for example 04:30",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1084"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1101"
     ]
   },
   {
@@ -5329,7 +5350,7 @@
     "key": "Use scheme://host[:port][/path], where scheme is udp, tcp, dot, doh, doh3 or doq. Example: doh://dns.google/dns-query",
     "places": [
       "src/validators/validateDnsPool.ts:18",
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:511"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:524"
     ]
   },
   {
@@ -5343,7 +5364,7 @@
     "call": "Use this only when the router has working IPv6 connectivity.",
     "key": "Use this only when the router has working IPv6 connectivity.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1318"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1364"
     ]
   },
   {
@@ -5442,7 +5463,7 @@
     "call": "via the tunnel",
     "key": "via the tunnel",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:257"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:266"
     ]
   },
   {
@@ -5488,7 +5509,7 @@
     "call": "WAN interface for the EDNS Client Subnet",
     "key": "WAN interface for the EDNS Client Subnet",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:672"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:685"
     ]
   },
   {
@@ -5537,21 +5558,21 @@
     "call": "When set, TCP traffic to every other port goes directly. For example 80, 443 keeps mail and torrents out of the tunnel. A port in the list above still goes directly.",
     "key": "When set, TCP traffic to every other port goes directly. For example 80, 443 keeps mail and torrents out of the tunnel. A port in the list above still goes directly.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:828"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:843"
     ]
   },
   {
     "call": "When set, UDP traffic to every other port goes directly. For example 443 leaves only QUIC to the tunnel. A port in the list above still goes directly.",
     "key": "When set, UDP traffic to every other port goes directly. For example 443 leaves only QUIC to the tunnel. A port in the list above still goes directly.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:849"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:864"
     ]
   },
   {
     "call": "Where the NetShift updates (the Components manager and the notice on the dashboard) come from. Each repository offers its latest release (the one GitHub shows as latest; a release marked as a pre-release is never offered), even when its version is lower than the installed one: after switching the source, press Check update in the Components manager to see what is offered and what is new in it. The builds of the fork are ordinary releases and are offered like any other.",
     "key": "Where the NetShift updates (the Components manager and the notice on the dashboard) come from. Each repository offers its latest release (the one GitHub shows as latest; a release marked as a pre-release is never offered), even when its version is lower than the installed one: after switching the source, press Check update in the Components manager to see what is offered and what is new in it. The builds of the fork are ordinary releases and are offered like any other.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:997"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1012"
     ]
   },
   {
@@ -5572,21 +5593,21 @@
     "call": "While sing-box is down, DNS (and therefore name resolution) is unavailable until it recovers. Direct non-proxied traffic is unaffected while sing-box is up.",
     "key": "While sing-box is down, DNS (and therefore name resolution) is unavailable until it recovers. Direct non-proxied traffic is unaffected while sing-box is up.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1360"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1406"
     ]
   },
   {
     "call": "Wi-Fi Calling directly",
     "key": "Wi-Fi Calling directly",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:815"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:830"
     ]
   },
   {
     "call": "With several WAN interfaces choose the one whose address represents you. Automatic uses the first working one.",
     "key": "With several WAN interfaces choose the one whose address represents you. Automatic uses the first working one.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:673"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:686"
     ]
   },
   {
@@ -5600,21 +5621,21 @@
     "call": "YACD Secret Key",
     "key": "YACD Secret Key",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1303"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1347"
     ]
   },
   {
     "call": "yandexru45/netshift (developer, stable releases)",
     "key": "yandexru45/netshift (developer, stable releases)",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1001"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1016"
     ]
   },
   {
     "call": "You can select Output Network Interface, by default autodetect",
     "key": "You can select Output Network Interface, by default autodetect",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:882"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:897"
     ]
   }
 ]

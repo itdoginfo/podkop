@@ -17962,6 +17962,39 @@ CCEOF
 # The `latency_test_url` setting of clash_api, extracted verbatim from the bin:
 # default when absent, a configured http(s) URL is used, anything else falls back
 # to the default and says so in the log.
+test_download_backup() {
+    header "Backup download path"
+    local out
+    out="$(
+        local bin="$NETSHIFT_SRC/usr/bin/netshift" work
+        work="$(mktemp -d)" || exit 1
+        TMP_SING_BOX_FOLDER="$work"
+        eval "$(awk '/^download_with_backup\(\)/ {p=1} p {print} p && /^}/ {exit}' "$bin")"
+        get_download_backup_proxy() { echo "127.0.0.1:4535"; }
+        url_host_for_log() { echo "test.example"; }
+        log() { :; }
+        fake_fetch() {
+            printf '%s ' "$3"
+            [ "$3" = "$WORKING_PROXY" ]
+        }
+        WORKING_PROXY="127.0.0.1:4535"
+        printf 'fallback='
+        download_with_backup fake_fetch https://test.example/list "$work/out" 127.0.0.1:4534 3
+        echo "$DOWNLOAD_USED_PROXY"
+        printf 'remember='
+        download_with_backup fake_fetch https://test.example/list "$work/out" 127.0.0.1:4534 3
+        echo "$DOWNLOAD_USED_PROXY"
+        WORKING_PROXY="127.0.0.1:4534"
+        printf 'return='
+        download_with_backup fake_fetch https://test.example/list "$work/out" 127.0.0.1:4534 3
+        echo "$DOWNLOAD_USED_PROXY"
+        rm -rf "$work"
+    )"
+    expect_line "$out" "a failed primary uses the backup" 'fallback=127.0.0.1:4534 127.0.0.1:4535 127.0.0.1:4535'
+    expect_line "$out" "the successful path is tried first next time" 'remember=127.0.0.1:4535 127.0.0.1:4535'
+    expect_line "$out" "the primary is retried after the remembered path fails" 'return=127.0.0.1:4535 127.0.0.1:4534 127.0.0.1:4534'
+}
+
 test_stable_selection() {
     header "Stable server selection"
     local out
@@ -26621,6 +26654,7 @@ main() {
         cachepersist) test_cache_persist ;;
         latencyurl)  test_latency_url ;;
         stablesel)   test_stable_selection ;;
+        backupdl)    test_download_backup ;;
         geoip)       test_subscription_geoip ;;
         jq)          test_jq_helpers ;;
         cm)          test_config_manager ;;
