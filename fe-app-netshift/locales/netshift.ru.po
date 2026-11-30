@@ -2275,3 +2275,9 @@ msgstr "yandexru45/netshift (разработчик, стабильные рел
 
 msgid "You can select Output Network Interface, by default autodetect"
 msgstr "Вы можете выбрать выходной сетевой интерфейс, по умолчанию он определяется автоматически."
+
+msgid "FakeIP for matching IPv4 subnets"
+msgstr "FakeIP для совпадений по IPv4-подсетям"
+
+msgid "Check IPv4 DNS answers against explicit subnet lists in Proxy and VPN sections. If an address matches, return a FakeIP. Requires sing-box 1.14 or newer."
+msgstr "Проверять IPv4-адреса из DNS-ответа по явно заданным спискам подсетей в секциях Proxy и VPN. При совпадении выдавать FakeIP. Требуется sing-box 1.14 или новее."

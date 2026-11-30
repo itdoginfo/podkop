@@ -17962,6 +17962,70 @@ CCEOF
 # The `latency_test_url` setting of clash_api, extracted verbatim from the bin:
 # default when absent, a configured http(s) URL is used, anything else falls back
 # to the default and says so in the log.
+test_fakeip_subnets() {
+    header "FakeIP from subnet-only DNS matches"
+    if [ ! -x /usr/local/bin/sing-box-1.14 ] || ! command -v uhttpd >/dev/null 2>&1; then
+        skip "sing-box 1.14 or uhttpd is unavailable"
+        return
+    fi
+    local output
+    if output="$(sh -s -- "$NETSHIFT_SRC" "$NETSHIFT_LIB_DIR" <<'FAKEIP_SUBNETS_LIVE'
+set -eu
+work=$(mktemp -d)
+trap 'kill ${main:-} ${dns:-} ${web:-} 2>/dev/null || :; rm -rf "$work"' EXIT
+sb=/usr/local/bin/sing-box-1.14
+export ENABLE_DEPRECATED_MISSING_DOMAIN_RESOLVER=true
+p="$1/usr/bin/netshift"
+. "$2/constants.sh"
+SERVICE_TAG=__service_tag
+eval "$(awk '/^configure_fakeip_subnets\(\)/{p=1} p{print} p&&/^}/{exit}' "$p")"
+tproxy_route_inbounds() { printf '%s' tproxy-in; }
+cat > "$work/upstream.json" <<'JSON'
+{"inbounds":[{"type":"direct","tag":"dns","listen":"127.0.0.1","listen_port":15543}],
+ "dns":{"rules":[{"domain":["match.example"],"action":"predefined","answer":["match.example. 60 IN A 127.0.0.2"]},
+                 {"domain":["other.example"],"action":"predefined","answer":["other.example. 60 IN A 127.0.0.3"]}]},
+ "route":{"rules":[{"inbound":"dns","action":"hijack-dns"}]}}
+JSON
+"$sb" -c "$work/upstream.json" run > "$work/dns.log" 2>&1 &
+dns=$!
+jq -nc --arg key "$SERVICE_TAG" --arg upstream "$SB_DNS_SERVER_TAG" --arg fake "$SB_FAKEIP_DNS_SERVER_TAG" '
+ {log:{level:"debug"}, dns:{servers:[
+   {type:"udp",tag:$upstream,server:"127.0.0.1",server_port:15543},
+   {type:"fakeip",tag:$fake,inet4_range:"198.18.0.0/15"}
+ ], rules:[], final:$upstream},
+ inbounds:[{type:"direct",tag:"dns-test",listen:"127.0.0.1",listen_port:15544},
+           {type:"mixed",tag:"tproxy-in",listen:"127.0.0.1",listen_port:16881}],
+ outbounds:[{type:"direct",tag:"ordinary"},{type:"direct",tag:"matched"}],
+ route:{final:"ordinary",rule_set:[{type:"inline",tag:"ipv4-only",rules:[{ip_cidr:["127.0.0.2/32"]}]}],
+ rules:[{inbound:"dns-test",action:"hijack-dns"},
+        {inbound:"tproxy-in",rule_set:["ipv4-only"],action:"route",outbound:"matched",($key):"subnet-route"}]}}' > "$work/main.json"
+config=$(cat "$work/main.json")
+FAKEIP_SUBNET_DNS_OFFSET=0
+fakeip_subnet_lists='["ipv4-only"]'
+configure_fakeip_subnets
+printf '%s' "$config" | jq --arg key "$SERVICE_TAG" 'del(.route.rules[][$key])' > "$work/main.json"
+"$sb" -c "$work/main.json" check
+"$sb" -c "$work/main.json" run > "$work/main.log" 2>&1 &
+main=$!
+printf 'routed successfully\n' > "$work/index.html"
+uhttpd -f -p 127.0.0.2:18213 -h "$work" &
+web=$!
+sleep 1
+fake=$(dig @127.0.0.1 -p 15544 match.example A +time=2 +tries=1 +short)
+real=$(dig @127.0.0.1 -p 15544 other.example A +time=2 +tries=1 +short)
+printf 'matching DNS: %s; unmatched DNS: %s\n' "$fake" "$real"
+case "$fake" in 198.18.*|198.19.*) ;; *) cat "$work/"*.log; exit 1 ;; esac
+[ "$real" = 127.0.0.3 ]
+curl -fsS --noproxy '' -x http://127.0.0.1:16881 "http://$fake:18213/" | grep 'routed successfully'
+grep 'outbound/direct\[matched\]' "$work/main.log"
+FAKEIP_SUBNETS_LIVE
+    )"; then
+        pass "A subnet match gets FakeIP and reaches its outbound; other names keep real DNS"
+    else
+        fail "FakeIP subnet DNS and outbound" "$output"
+    fi
+}
+
 test_latency_url() {
     header "Latency test URL"
 
@@ -25678,6 +25742,16 @@ test_section_own_dns() {
         OD_vpn1_user_domain_list_type=dynamic; OD_vpn1_user_subnet_list_type=dynamic
         OD_px_user_domain_list_type=dynamic
         echo "resolve-domains-only=$(routing vpn1)"
+        FAKEIP_SUBNET_DNS_OFFSET=0
+        fakeip_subnet_lists='[]'
+        routing vpn1 > /dev/null
+        echo "fakeip-subnet-list=$fakeip_subnet_lists"
+        fakeip_subnet_lists='[]'
+        OD_vpn1_list_source_ips="192.168.2.10 fd00:2::/64"
+        routing vpn1 > /dev/null
+        echo "fakeip-scoped-list=$fakeip_subnet_lists"
+        FAKEIP_SUBNET_DNS_OFFSET=""
+        OD_vpn1_list_source_ips=""
         OD_vpn1_resolve_real_ip_for_routing=1
         echo "resolve-once-with-real-ip=$(routing vpn1)"
         OD_vpn1_resolve_real_ip_for_routing=0
@@ -25772,6 +25846,8 @@ RJ
     _od "an unknown mode is priority, with a warning" "aaaa-bad-mode=[[\"evaluate\",\"dns-own-vpn1-1\",\"vpn1\",[\"AAAA\"],false],[\"respo warned=1"
     _od "real AAAA without own servers still goes to the main DNS" 'aaaa-no-own=[["route","dns-server","vpn1",["AAAA"],false]]'
     _od "the resolve rule stands ahead of the route rule, with the lists patched in once, the first server" 'resolve-order=[["resolve","dns-own-vpn1-1",["vpn1-domains","vpn1-more"]],["route","vpn1-out",["vpn1-domains","vpn1-more"]],["route","direct-out",""]]'
+    _od "FakeIP tracks explicit subnets, not domain rules" 'fakeip-subnet-list=["vpn1-user-subnets-ruleset"]'
+    _od "FakeIP skips lists limited to client addresses" 'fakeip-scoped-list=[]'
     _od "the resolve rule of a VPN section takes its domain lists, not its subnet lists" 'resolve-domains-only=[["dns-own-vpn1-1","vpn1-user-domains-ruleset"]]'
     _od "with resolve_real_ip_for_routing there is still one resolve rule (the section's)" 'resolve-once-with-real-ip=[["dns-own-vpn1-1","vpn1-user-domains-ruleset"]]'
     _od "a proxy section gets no resolve rule (the proxy resolves)" 'resolve-not-for-proxy=[]'
@@ -26562,6 +26638,7 @@ main() {
         domsep)      test_domain_separators ;;
         cachepersist) test_cache_persist ;;
         latencyurl)  test_latency_url ;;
+        fakeipsubnets) test_fakeip_subnets ;;
         geoip)       test_subscription_geoip ;;
         jq)          test_jq_helpers ;;
         cm)          test_config_manager ;;

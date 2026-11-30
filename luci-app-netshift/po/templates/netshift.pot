@@ -3238,3 +3238,9 @@ msgstr ""
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:882
 msgid "You can select Output Network Interface, by default autodetect"
 msgstr ""
+
+msgid "FakeIP for matching IPv4 subnets"
+msgstr ""
+
+msgid "Check IPv4 DNS answers against explicit subnet lists in Proxy and VPN sections. If an address matches, return a FakeIP. Requires sing-box 1.14 or newer."
+msgstr ""
