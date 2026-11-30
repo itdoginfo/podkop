@@ -41,16 +41,32 @@ lan_network_subnets() {
     printf '%s\n' $subnets
 }
 
-# Prints the LAN IPv4 subnets as network addresses ("192.168.1.0/24"), one per line.
+# Include explicitly selected source devices even when they are in a different
+# firewall zone (for example, br-guest). The nftables interface set uses the
+# same device names. Keep the LAN-zone lookup for existing configurations.
+lan_source_addresses() {
+    local device source_devices
+
+    config_get source_devices settings source_network_interfaces br-lan
+    for device in $source_devices; do
+        ip -4 addr show dev "$device" scope global 2>/dev/null |
+            awk '$1 == "inet" && $2 ~ /\// { print $2 }'
+    done
+}
+
+# Prints the local IPv4 subnets as network addresses, one per line.
 lan_subnets() {
     local network address prefix
 
-    for network in $(lan_network_names); do
-        lan_network_subnets "$network" | while IFS= read -r address; do
-            [ -n "$address" ] || continue
-            prefix="${address#*/}"
-            ipv4_network_address "${address%/*}" "$prefix"
+    {
+        for network in $(lan_network_names); do
+            lan_network_subnets "$network"
         done
+        lan_source_addresses
+    } | while IFS= read -r address; do
+        [ -n "$address" ] || continue
+        prefix="${address#*/}"
+        ipv4_network_address "${address%/*}" "$prefix"
     done | sort -u
 }
 
