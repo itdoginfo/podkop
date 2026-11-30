@@ -3,6 +3,8 @@
 "require form";
 "require baseclass";
 "require network";
+"require uci";
+"require ui";
 "require view.netshift.main as main";
 
 // Settings content
@@ -27,6 +29,70 @@
 "require view.netshift.manager as manager";
 
 const EntryPoint = {
+  async handleSaveApply(ev, mode) {
+    await this.handleSave(ev);
+    const pending = (await uci.changes()).netshift ?? [];
+    if (!pending.length) {
+      return ui.changes.apply(mode == "0");
+    }
+
+    const changes = new Map();
+    for (const [operation, sectionId, field, value] of pending) {
+      const change = changes.get(sectionId) ?? {
+        added: false,
+        removed: false,
+        reordered: false,
+        fields: new Set(),
+      };
+      if (operation === "add") {
+        change.added = true;
+      } else if (operation === "remove" && field == null) {
+        change.removed = true;
+      } else if (operation === "order") {
+        change.reordered = true;
+      } else if (field != null && (operation === "remove" || value != null)) {
+        change.fields.add(field);
+      }
+      changes.set(sectionId, change);
+    }
+
+    const rows = Array.from(changes, ([sectionId, change]) => {
+      const labels = [];
+      if (change.added) labels.push(_("Section added"));
+      if (change.removed) labels.push(_("Section removed"));
+      if (change.reordered) labels.push(_("Section order changed"));
+      labels.push(...Array.from(change.fields).sort());
+      return E("li", {}, [
+        E("strong", {}, [sectionId]),
+        labels.length ? " · " + labels.join(", ") : "",
+      ]);
+    });
+
+    ui.showModal(_("Preview NetShift changes"), [
+      E("p", {}, [
+        _(
+          "These changes are saved and waiting to be applied. The running service still uses the previous settings.",
+        ),
+      ]),
+      E("ul", {}, rows),
+      E("div", { class: "right" }, [
+        E("button", { class: "btn", click: () => ui.hideModal() }, [_("Back")]),
+        " ",
+        E(
+          "button",
+          {
+            class: "btn cbi-button cbi-button-apply",
+            click: () => {
+              ui.hideModal();
+              return ui.changes.apply(mode == "0");
+            },
+          },
+          [_("Apply changes")],
+        ),
+      ]),
+    ]);
+  },
+
   async render() {
     main.injectGlobalStyles();
     // what the installed core can do, for the validators and the hints

@@ -2302,3 +2302,24 @@ msgstr "Быстрый и стабильный"
 
 msgid "Prefer fast servers that respond reliably. Available for ungrouped lists of two to eight servers with list-order mode disabled."
 msgstr "Предпочитать быстрые серверы, которые стабильно отвечают. Доступно для списков из двух–восьми серверов без группировки и выбора по порядку."
+
+msgid "Section added"
+msgstr "Секция добавлена"
+
+msgid "Section removed"
+msgstr "Секция удалена"
+
+msgid "Section order changed"
+msgstr "Порядок секций изменён"
+
+msgid "Preview NetShift changes"
+msgstr "Предпросмотр изменений NetShift"
+
+msgid "These changes are saved and waiting to be applied. The running service still uses the previous settings."
+msgstr "Изменения сохранены и ожидают применения. Работающая служба пока использует прежние настройки."
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Apply changes"
+msgstr "Применить изменения"

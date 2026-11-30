@@ -3265,3 +3265,24 @@ msgstr ""
 
 msgid "Prefer fast servers that respond reliably. Available for ungrouped lists of two to eight servers with list-order mode disabled."
 msgstr ""
+
+msgid "Section added"
+msgstr ""
+
+msgid "Section removed"
+msgstr ""
+
+msgid "Section order changed"
+msgstr ""
+
+msgid "Preview NetShift changes"
+msgstr ""
+
+msgid "These changes are saved and waiting to be applied. The running service still uses the previous settings."
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Apply changes"
+msgstr ""
