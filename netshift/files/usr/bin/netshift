@@ -823,6 +823,16 @@ fetch_subscription_candidate() {
     return 1
 }
 
+# Surface local crypt4 prerequisites in the diagnostics log.
+log_happ_crypt4_local_failure() {
+    case "$2" in
+        4) log "Happ crypt4 subscription in section '$1' requires openssl-util. Install it in LuCI under System > Software and retry" "error" ;;
+        3) log "Happ crypt4 subscription in section '$1' requires hexdump, base64, sha256sum and writable temporary storage" "error" ;;
+        *) return 1 ;;
+    esac
+    return 0
+}
+
 download_subscription_into_cache() {
     local section="$1"
     local subscription_url="$2"
@@ -908,9 +918,7 @@ download_subscription_into_cache() {
             decrypt_rc=$?
         fi
         if [ "$download_ok" -ne 1 ]; then
-            if [ "$decrypt_rc" -eq 3 ]; then
-                log "Happ crypt4 subscription for section '$section' needs openssl, base64, sha256sum and od; install openssl-util" "error"
-            else
+            if ! log_happ_crypt4_local_failure "$section" "$decrypt_rc"; then
                 log "Happ crypt4 subscription for section '$section' could not be decrypted or validated" "error"
             fi
             rm -f "$tmpfile" "$fallback_tmp" "$candidates_file"
@@ -955,9 +963,7 @@ download_subscription_into_cache() {
                 :
             else
                 decrypt_rc=$?
-                if [ "$decrypt_rc" -eq 3 ]; then
-                    log "Happ crypt4 body for section '$section' needs local crypto tools (install openssl-util) and temporary storage" "error"
-                else
+                if ! log_happ_crypt4_local_failure "$section" "$decrypt_rc"; then
                     log "Subscription body for section '$section' is Happ crypt4 and did not decrypt with User-Agent '$effective_user_agent'; trying next candidate" "warn"
                 fi
                 rm -f "$fallback_tmp"

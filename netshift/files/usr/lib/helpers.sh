@@ -1612,7 +1612,8 @@ _happ_plaintext_looks_like_subscription() {
 
 # $1 link (or "-" for a body at $4), $2 destination file, $3 optional HWID.
 # 0 plaintext written, 1 the value is not crypt4, 2 crypt4 that did not open,
-# 3 a required utility or local temporary storage is unavailable.
+# 3 a required system tool or local temporary storage is unavailable,
+# 4 openssl is unavailable.
 happ_decrypt_crypt4() {
     local kind input work raw ivhex key secret ok
 
@@ -1624,10 +1625,10 @@ happ_decrypt_crypt4() {
         kind="$(happ_link_kind "$1")"
     fi
     [ "$kind" = crypt4 ] || return 1
-    command -v openssl > /dev/null 2>&1 || return 3
+    command -v openssl > /dev/null 2>&1 || return 4
     command -v base64 > /dev/null 2>&1 || return 3
     command -v sha256sum > /dev/null 2>&1 || return 3
-    command -v od > /dev/null 2>&1 || return 3
+    command -v hexdump > /dev/null 2>&1 || return 3
     work=$(mktemp -d "${TMPDIR:-/tmp}/netshift-happ.XXXXXX") || return 3
     if [ "$1" != - ]; then
         input="$work/link"
@@ -1659,9 +1660,12 @@ happ_decrypt_crypt4() {
     if _happ_b64_decode "$work/encoded" "$work/raw"; then
         raw=$(wc -c < "$work/raw" | tr -d ' ')
         if [ "$raw" -ge 32 ] && [ "$raw" -le 8388608 ] && [ "$((raw % 16))" -eq 0 ]; then
-            dd if="$work/raw" of="$work/iv" bs=16 count=1 2> /dev/null
-            dd if="$work/raw" of="$work/ct" bs=16 skip=1 2> /dev/null
-            ivhex=$(od -An -tx1 "$work/iv" | tr -d ' \n')
+            # hexdump is enabled by default in OpenWrt's BusyBox.
+            if ! ivhex="$(hexdump -v -n 16 -e '1/1 "%02x"' "$work/raw")" ||
+                [ "${#ivhex}" -ne 32 ] || ! dd if="$work/raw" of="$work/ct" bs=16 skip=1 2> /dev/null; then
+                rm -rf "$work"
+                return 3
+            fi
             for secret in "$3" "HappDefaultSalt"; do
                 [ -n "$secret" ] || continue
                 key=$(printf '%s' "$secret" | sha256sum | awk '{print $1}')

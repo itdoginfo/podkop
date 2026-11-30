@@ -79,7 +79,6 @@ RUN opkg update && \
         curl \
         jq \
         coreutils-base64 \
-        coreutils-od \
         bind-dig \
         openssl-util \
         nftables \

@@ -26477,7 +26477,7 @@ test_happ_crypt4() {
 
     # shellcheck disable=SC1090
     . "$NETSHIFT_LIB_DIR/helpers.sh"
-    local work plain secret key iv b64 urlsafe short_b64 out
+    local work plain secret key iv b64 urlsafe short_b64 out rc
     work="/tmp/netshift-happ-$$"
     mkdir -p "$work"
     if (
@@ -26500,7 +26500,7 @@ test_happ_crypt4() {
         return
     fi
     if ! command -v openssl > /dev/null 2>&1 || ! command -v base64 > /dev/null 2>&1 ||
-        ! command -v sha256sum > /dev/null 2>&1 || ! command -v od > /dev/null 2>&1; then
+        ! command -v sha256sum > /dev/null 2>&1 || ! command -v hexdump > /dev/null 2>&1; then
         fail "OpenWrt smoke image has crypt4 crypto dependencies"
         rm -rf "$work"
         return
@@ -26520,6 +26520,25 @@ test_happ_crypt4() {
         pass "hwid-crypt4-decrypts-with-fragment"
     else
         fail "crypt4 with a named fragment did not decrypt" "$(cat "$work/out" 2> /dev/null)"
+    fi
+    mkdir "$work/no-openssl"
+    ln -s "$(command -v tr)" "$work/no-openssl/tr"
+    printf '%s' keep-cache > "$work/cache"
+    rc=0
+    PATH="$work/no-openssl" happ_decrypt_crypt4 "crypt4/${b64}" "$work/cache" "$secret" || rc=$?
+    if [ "$rc" -eq 4 ] && [ "$(cat "$work/cache")" = keep-cache ]; then
+        pass "missing OpenSSL returns a distinct code and preserves the cache"
+    else
+        fail "missing OpenSSL should not modify the cache" "rc=$rc"
+    fi
+    if (
+        od() { : > "$work/od-called"; return 127; }
+        happ_decrypt_crypt4 "crypt4/${b64}" "$work/out" "$secret" &&
+            cmp -s "$work/out" "$work/plain" && [ ! -e "$work/od-called" ]
+    ); then
+        pass "crypt4 decrypts using hexdump without od"
+    else
+        fail "crypt4 must work without od"
     fi
     if [ "$(happ_link_kind "happ://crypt4")" = "crypt4" ] && [ "$(happ_link_kind "crypt4")" = "crypt4" ]; then
         pass "crypt4-without-trailing-slash-is-recognized"

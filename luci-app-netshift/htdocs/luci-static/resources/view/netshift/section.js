@@ -309,6 +309,7 @@ function createSectionContent(section) {
       "Add one or more subscription URLs to fetch proxy configurations from. All feeds are downloaded and merged. A link of the INCY apps (incy://crypt1/...) is replaced by the address it holds when you save.",
     ),
   );
+  o.description += ` ${_("For Happ crypt4 subscriptions, install openssl-util on the router under System > Software. This also applies to HTTPS feeds that return encrypted crypt4 data.")}`;
   o.depends({ connection_type: "proxy", proxy_config_type: "subscription" });
   o.placeholder = "https://example.com/api/sub";
   o.rmempty = true;
