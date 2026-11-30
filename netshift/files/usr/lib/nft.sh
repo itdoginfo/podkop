@@ -24,6 +24,57 @@ nft_delete_table() {
     fi
 }
 
+# The policy route sends TProxy packets to local input with their original
+# destination. fw4 must accept them before jumping to a zone's input policy.
+# Replace only our live rule and persist it for fw4 reloads without reloading
+# the firewall ourselves. An empty interface list removes the rule.
+nft_fw4_tproxy_input() (
+    local devices="" device rule="" current handles handle
+    local dir="${NFT_FW4_TPROXY_RULE%/*}" candidate=""
+
+    [ -r "$NFT_FW4_TPROXY_INCLUDE" ] && command -v fw4 >/dev/null 2>&1 || exit 0
+    if [ "$(uci -q get 'firewall.@defaults[0].auto_includes')" != 0 ]; then
+        for device in $1; do
+            case "$device" in
+                *[!A-Za-z0-9_.:@-]*) continue ;;
+            esac
+            devices="${devices:+$devices, }\"$device\""
+        done
+    fi
+    if [ -n "$devices" ]; then
+        rule="iifname { $devices } meta mark & $NFT_FAKEIP_MARK == $NFT_FAKEIP_MARK meta l4proto { tcp, udp } fib daddr type != local counter accept comment \"$NFT_FW4_TPROXY_COMMENT\""
+    fi
+
+    # Use the same lock as fw4 start/reload so a reload cannot slip between
+    # the live update and the change to the runtime include.
+    mkdir -p "$dir" || exit 1
+    flock -x 9 || exit 1
+    if [ -n "$rule" ]; then
+        candidate="$(mktemp "$dir/input.XXXXXX")" || exit 1
+        trap 'rm -f "$candidate"' EXIT
+        printf '%s\n' "$rule" > "$candidate" || exit 1
+    fi
+
+    if current="$(nft -a -j list chain inet fw4 input 2>/dev/null)"; then
+        handles="$(printf '%s' "$current" | jq -r --arg comment "$NFT_FW4_TPROXY_COMMENT" \
+            '.nftables[] | .rule? | select(.comment == $comment) | .handle')" || exit 1
+        if [ -n "$handles$rule" ]; then
+            {
+                for handle in $handles; do
+                    printf 'delete rule inet fw4 input handle %s\n' "$handle"
+                done
+                [ -z "$rule" ] || printf 'insert rule inet fw4 input %s\n' "$rule"
+            } | nft -f - || exit 1
+        fi
+    fi
+
+    if [ -n "$candidate" ]; then
+        mv -f "$candidate" "$NFT_FW4_TPROXY_RULE"
+    else
+        rm -f "$NFT_FW4_TPROXY_RULE"
+    fi
+) 9>"$NFT_FW4_LOCK"
+
 # Create a set within a table for storing IPv4 addresses
 nft_create_ipv4_set() {
     local table="$1"

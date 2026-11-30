@@ -26472,6 +26472,76 @@ conn:refused" ]; then
     fi
 }
 
+test_fw4_tproxy_input() {
+    local result
+    result="$(
+        header "fw4 input for intercepted traffic from selected interfaces"
+
+        local work table rules include
+        work="$(mktemp -d)" || return 1
+        table="netshift_fw4_test_$$"
+        trap 'command nft delete table inet "$table" 2>/dev/null; rm -rf "$work"' EXIT
+        if ! command nft add table inet "$table" 2>/dev/null; then
+            echo "skip"
+            exit 0
+        fi
+        command nft add chain inet "$table" input
+        command nft add rule inet "$table" input counter comment '"keep-existing-rule"'
+
+        . "$NETSHIFT_LIB_DIR/constants.sh"
+        . "$NETSHIFT_LIB_DIR/nft.sh"
+        include="$work/90-netshift-tproxy.nft"
+        : > "$include"
+        NFT_FW4_TPROXY_INCLUDE="$include"
+        NFT_FW4_TPROXY_RULE="$work/runtime/tproxy-input.nft"
+        NFT_FW4_LOCK="$work/fw4.lock"
+
+        fw4() { :; }
+        uci() { return 1; }
+        nft() {
+            case "$*" in
+                '-a -j list chain inet fw4 input')
+                    command nft -a -j list chain inet "$table" input ;;
+                '-f -')
+                    sed "s/inet fw4 input /inet $table input /g" | command nft -f - ;;
+                *)
+                    command nft "$@" ;;
+            esac
+        }
+
+        if nft_fw4_tproxy_input 'br-lan br-guest' && nft_fw4_tproxy_input 'br-lan br-guest'; then
+            rules="$(command nft list chain inet "$table" input)"
+            if [ "$(printf '%s\n' "$rules" | grep -cF "$NFT_FW4_TPROXY_COMMENT")" -eq 1 ] &&
+                printf '%s\n' "$rules" | grep -E 'iifname .*br-guest.*br-lan|iifname .*br-lan.*br-guest' |
+                    grep -F 'meta mark &' | grep -qF 'fib daddr type != local' &&
+                grep -qF "$NFT_FW4_TPROXY_COMMENT" "$NFT_FW4_TPROXY_RULE"; then
+                echo "install-ok"
+            else
+                printf "%s\n" "$rules"
+            fi
+        else
+            echo "install failed"
+        fi
+        if nft_fw4_tproxy_input "" && [ ! -e "$NFT_FW4_TPROXY_RULE" ]; then
+            rules="$(command nft list chain inet "$table" input)"
+            if printf '%s\n' "$rules" | grep -qF keep-existing-rule &&
+                ! printf '%s\n' "$rules" | grep -qF "$NFT_FW4_TPROXY_COMMENT"; then
+                echo "remove-ok"
+            else
+                printf "%s\n" "$rules"
+            fi
+        else
+            echo "cleanup failed"
+        fi
+    )"
+    if [ "$result" = skip ]; then
+        skip "nftables table creation is unavailable"
+        return
+    fi
+    expect_line "$result" "fw4 accepts only selected marked TCP/UDP traffic" install-ok
+    expect_line "$result" "stop removes only the NetShift rule and runtime include" remove-ok
+}
+
 main() {
     printf "${BOLD}Netshift Evolution — Smoke Test Suite${NC}\n"
     printf "Source: %s\n" "$NETSHIFT_SRC"

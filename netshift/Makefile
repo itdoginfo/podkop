@@ -65,6 +65,9 @@ define Package/netshift/install
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) ./files/usr/bin/netshift $(1)/usr/bin/netshift
 
+	$(INSTALL_DIR) $(1)/usr/share/nftables.d/chain-pre/input
+	$(INSTALL_DATA) ./files/usr/share/nftables.d/chain-pre/input/90-netshift-tproxy.nft $(1)/usr/share/nftables.d/chain-pre/input/
+
 	$(INSTALL_DIR) $(1)/usr/lib/netshift
 	$(CP) ./files/usr/lib/* $(1)/usr/lib/netshift/
 

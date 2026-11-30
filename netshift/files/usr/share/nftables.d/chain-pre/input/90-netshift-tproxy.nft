@@ -1,0 +1,2 @@
+# NetShift writes this rule only while its TProxy path is enabled.
+include "/var/run/netshift-fw4/*.nft"
