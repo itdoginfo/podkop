@@ -435,6 +435,55 @@ reap_orphan_subscription_cache_files() {
         log "Removed $removed cache file(s) of subscription links no longer listed in section '$section'" "info"
 }
 
+# Restore missing files only. A completed download is newer than anything in
+# the backup. Keep this operation under the same lock as the cache writer.
+restore_subscription_clear_backup() {
+    local backup_dir="$1" backup_file destination rc=0
+
+    for backup_file in "$backup_dir"/*; do
+        [ -f "$backup_file" ] || continue
+        destination="$SUBSCRIPTION_CACHE_FOLDER/${backup_file##*/}"
+        if [ -e "$destination" ] || [ -L "$destination" ]; then
+            rm -f "$backup_file" || rc=1
+        else
+            mv "$backup_file" "$destination" || rc=1
+        fi
+    done
+    rmdir "$backup_dir" 2>/dev/null || rc=1
+    return "$rc"
+}
+
+# 3 means a live update owns the cache, 1 means recovery failed.
+recover_interrupted_subscription_clear() {
+    local backup_dir acquired=0 restore_failed=0 lock_rc
+
+    [ "${SUBSCRIPTION_CACHE_RECOVERY_SKIP:-0}" = 1 ] && return 0
+    [ -n "$SUBSCRIPTION_CACHE_FOLDER" ] || return 0
+    for backup_dir in "$SUBSCRIPTION_CACHE_FOLDER"/.clear.*; do
+        [ -d "$backup_dir" ] || continue
+        if [ "${1:-}" != locked ] && [ "$acquired" -eq 0 ]; then
+            subscription_update_lock_acquire nowait
+            lock_rc=$?
+            case "$lock_rc" in
+                0) acquired=1 ;;
+                1) return 3 ;;
+                *) return 1 ;;
+            esac
+        fi
+        [ -d "$backup_dir" ] || continue
+        if ! restore_subscription_clear_backup "$backup_dir"; then
+            log "Cannot restore interrupted subscription cache clear from '$backup_dir'" "error"
+            restore_failed=1
+            break
+        fi
+        if [ -n "${SUBSCRIPTION_PENDING_APPLY_FLAG:-}" ]; then
+            : > "$SUBSCRIPTION_PENDING_APPLY_FLAG" 2>/dev/null || true
+        fi
+    done
+    [ "$acquired" -eq 0 ] || subscription_update_lock_release
+    return "$restore_failed"
+}
+
 ensure_subscription_cache_dir() {
     local state_dir_created=0 cache_dir_created=0
     local mkdir_errfile mkdir_rc
@@ -462,6 +511,7 @@ ensure_subscription_cache_dir() {
         chmod 700 "$NETSHIFT_STATE_DIR" 2>/dev/null
         chmod 700 "$SUBSCRIPTION_CACHE_FOLDER" 2>/dev/null
     fi
+    recover_interrupted_subscription_clear
 }
 
 migrate_subscription_cache_from_tmp() {
@@ -1053,7 +1103,14 @@ prepare_subscription_cache_for_startup() {
     config_get proxy_config_type "$section" "proxy_config_type"
     [ "$proxy_config_type" = "subscription" ] || return 0
 
-    ensure_subscription_cache_dir || true
+    if ! ensure_subscription_cache_dir; then
+        # Another process is clearing/redownloading the cache while holding the
+        # update lock. Do not build a new sing-box config from the temporarily
+        # empty directory; let that operation finish and retry on the next pass.
+        log "Subscription cache recovery is locked by an update; postponing section '$section' apply" "warn"
+        subscription_startup_blocked=1
+        return 0
+    fi
     migrate_subscription_cache_from_tmp
     # Reap any stale legacy bare-"${section}.<ext>" cache so it can never be read
     # again (we always hash now).
@@ -1473,9 +1530,19 @@ start_main() {
     # reboot: wipe it before this start downloads anything of its own.
     subscription_downloads_clean
     ensure_subscription_cache_dir
-    migrate_subscription_cache_from_tmp
-
-    prepare_subscription_caches_for_startup
+    case "$?" in
+        0)
+            migrate_subscription_cache_from_tmp
+            prepare_subscription_caches_for_startup
+            ;;
+        3)
+            subscription_startup_blocked=1
+            ;;
+        *)
+            log "Subscription cache recovery failed during startup" "error"
+            return 1
+            ;;
+    esac
     if [ "$subscription_startup_blocked" -ne 0 ]; then
         log "NetShift startup continues with temporary blocked subscription outbounds until sources become reachable" "warn"
     fi
@@ -3762,6 +3829,10 @@ subscription_update_unlocked() {
         done < "$urls_tmp"
         rm -f "$urls_tmp"
 
+        if [ "${SUBSCRIPTION_CLEAR_IN_PROGRESS:-0}" = 1 ] && [ "$feed_failed_count" -gt 0 ]; then
+            SUBSCRIPTION_CLEAR_FAILED_FEEDS=1
+        fi
+
         if [ "$section_changed" -eq 1 ]; then
             updated_sections=$((updated_sections + 1))
             if [ "$feed_failed_count" -gt 0 ]; then
@@ -3807,6 +3878,17 @@ subscription_update_unlocked() {
     : > "$SUBSCRIPTION_PENDING_APPLY_FLAG"
 
     foreach_active_section _update_subscription_for_section "section"
+
+    # A partial reset keeps the previous bodies for feeds that did not refresh.
+    # Restore them before generating sing-box config so those feeds stay usable.
+    if [ "${SUBSCRIPTION_CLEAR_FAILED_FEEDS:-0}" = 1 ] &&
+        [ -n "${SUBSCRIPTION_CLEAR_BACKUP_DIR:-}" ] && [ -d "$SUBSCRIPTION_CLEAR_BACKUP_DIR" ]; then
+        if ! restore_subscription_clear_backup "$SUBSCRIPTION_CLEAR_BACKUP_DIR"; then
+            log "Failed to restore missing cache files before applying the subscription update" "error"
+            return 1
+        fi
+        pending_apply=1
+    fi
 
     if [ "$updated_sections" -eq 0 ] && [ "$pending_apply" -eq 0 ]; then
         rm -f "$SUBSCRIPTION_PENDING_APPLY_FLAG"
@@ -4018,6 +4100,7 @@ subscription_update_lock_refused() {
 # SUBSCRIPTION_UPDATE_LOCK_FAILED means the lock itself is broken.
 subscription_update() {
     local update_rc
+    local SUBSCRIPTION_CACHE_RECOVERY_SKIP=0
 
     subscription_update_lock_acquire "${SUBSCRIPTION_UPDATE_LOCK_MODE:-wait}"
     update_rc=$?
@@ -4026,6 +4109,11 @@ subscription_update() {
         return $?
     fi
 
+    if ! recover_interrupted_subscription_clear locked; then
+        subscription_update_lock_release
+        return 1
+    fi
+    SUBSCRIPTION_CACHE_RECOVERY_SKIP=1
     subscription_update_unlocked "$@"
     update_rc=$?
 
@@ -4179,7 +4267,9 @@ subscription_update_feed_worker() {
 # directory before `rm -f "$SUBSCRIPTION_CACHE_FOLDER"/*`, and only ever remove the
 # directory CONTENTS — never `rm -rf` the directory itself.
 subscription_clear_cache_and_redownload() {
-    local has_subscription removed cache_file update_rc
+    local has_subscription removed cache_file update_rc backup_dir restore_failed
+    local SUBSCRIPTION_CLEAR_IN_PROGRESS=0 SUBSCRIPTION_CLEAR_FAILED_FEEDS=0 SUBSCRIPTION_CACHE_RECOVERY_SKIP=0
+    local SUBSCRIPTION_CLEAR_BACKUP_DIR=""
 
     # The wipe and the redownload are one update: a running update must not
     # have its cache deleted under it, and nothing may start between the two.
@@ -4191,6 +4281,13 @@ subscription_clear_cache_and_redownload() {
         subscription_update_worker_result "$update_rc" "" ""
         return "$update_rc"
     fi
+    if ! recover_interrupted_subscription_clear locked; then
+        subscription_update_lock_release
+        echo '{"success":false,"message":"Cannot restore a previously interrupted cache clear"}'
+        return 1
+    fi
+    SUBSCRIPTION_CLEAR_IN_PROGRESS=1
+    SUBSCRIPTION_CACHE_RECOVERY_SKIP=1
 
     # Detect whether any subscription section is configured at all. If none,
     # there is nothing to clear or redownload — succeed gracefully.
@@ -4211,13 +4308,37 @@ subscription_clear_cache_and_redownload() {
     # (non-empty constant AND existing directory) make a wild `rm -f /*`
     # impossible. No error when the directory is empty or missing.
     removed=0
+    backup_dir=""
     if [ -n "$SUBSCRIPTION_CACHE_FOLDER" ] && [ -d "$SUBSCRIPTION_CACHE_FOLDER" ]; then
+        if [ "$has_subscription" -eq 1 ]; then
+            # Keep the backup on the same filesystem so each move is a rename.
+            backup_dir="$(mktemp -d "$SUBSCRIPTION_CACHE_FOLDER/.clear.XXXXXX")" || {
+                subscription_update_lock_release
+                echo '{"success":false,"message":"Cannot preserve subscription cache before clearing"}'
+                return 1
+            }
+        fi
         for cache_file in "$SUBSCRIPTION_CACHE_FOLDER"/*; do
-            [ -e "$cache_file" ] || continue
-            rm -f "$cache_file" 2>/dev/null && removed=$((removed + 1))
+            [ -f "$cache_file" ] || continue
+            if [ -n "$backup_dir" ]; then
+                if ! mv "$cache_file" "$backup_dir/"; then
+                    restore_failed=0
+                    restore_subscription_clear_backup "$backup_dir" || restore_failed=1
+                    subscription_update_lock_release
+                    if [ "$restore_failed" -ne 0 ]; then
+                        jq -nc --arg path "$backup_dir" '{success:false,message:("Cannot preserve subscription cache; some files remain in " + $path)}'
+                        return 1
+                    fi
+                    echo '{"success":false,"message":"Cannot preserve subscription cache before clearing"}'
+                    return 1
+                fi
+            else
+                rm -f "$cache_file" 2>/dev/null || continue
+            fi
+            removed=$((removed + 1))
         done
     fi
-    log "Cleared subscription cache: removed $removed file(s) from '$SUBSCRIPTION_CACHE_FOLDER'" "info"
+    log "Prepared subscription cache reset: $removed file(s) moved or removed from '$SUBSCRIPTION_CACHE_FOLDER'" "info"
 
     if [ "$has_subscription" -eq 0 ]; then
         subscription_update_lock_release
@@ -4227,16 +4348,36 @@ subscription_clear_cache_and_redownload() {
 
     # Reuse the update ENTIRELY for the redownload + re-validate + restart (the
     # lock is already held, hence the unlocked body).
+    SUBSCRIPTION_CLEAR_BACKUP_DIR="$backup_dir"
     subscription_update_unlocked
     update_rc=$?
-    subscription_update_lock_release
+    [ "$SUBSCRIPTION_CLEAR_FAILED_FEEDS" -eq 0 ] || update_rc=1
 
     if [ "$update_rc" -eq 0 ]; then
+        if [ -n "$backup_dir" ] && ! rm -rf "$backup_dir"; then
+            log "Could not remove subscription cache backup after redownload" "error"
+            subscription_update_lock_release
+            echo '{"success":false,"message":"Subscriptions refreshed, but the old cache backup could not be removed"}'
+            return 1
+        fi
+        subscription_update_lock_release
         echo "{\"success\":true,\"message\":\"Cleared $removed subscription cache file(s) and re-downloaded all feeds\"}"
         return 0
     fi
 
-    echo "{\"success\":false,\"message\":\"Cleared $removed subscription cache file(s) but the redownload failed (rc=$update_rc); kept the last working cache\"}"
+    restore_failed=0
+    if [ -n "$backup_dir" ] && [ -d "$backup_dir" ]; then
+        restore_subscription_clear_backup "$backup_dir" || restore_failed=1
+    fi
+    if [ -n "${SUBSCRIPTION_PENDING_APPLY_FLAG:-}" ]; then
+        : > "$SUBSCRIPTION_PENDING_APPLY_FLAG" 2>/dev/null || true
+    fi
+    subscription_update_lock_release
+    if [ "$restore_failed" -ne 0 ]; then
+        jq -nc --arg path "$backup_dir" '{success:false,message:("Redownload failed; some cache files could not be restored and remain in " + $path)}'
+        return 1
+    fi
+    echo "{\"success\":false,\"message\":\"Cleared $removed subscription cache file(s) but one or more feeds failed to refresh (rc=$update_rc); kept new files and restored missing files\"}"
     return "$update_rc"
 }
 
@@ -5069,7 +5210,12 @@ configure_outbound_handler() {
             fi
 
             mkdir -p "$TMP_SUBSCRIPTION_FOLDER"
-            ensure_subscription_cache_dir || true
+            if ! ensure_subscription_cache_dir; then
+                log "Subscription cache recovery is busy or failed; section '$section' will remain unavailable until the cache is restored" "warn"
+                mark_section_outbound_unavailable "$section"
+                subscription_startup_blocked=1
+                return 0
+            fi
             migrate_subscription_cache_from_tmp
             # Always hash per URL; reap any stale legacy bare-"${section}.<ext>".
             reap_legacy_subscription_cache_files "$section"
