@@ -217,12 +217,9 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
         }
 
         if (section.proxy_config_type === 'subscription') {
-          // The dashboard refresh buttons address the backend by the UCI
-          // section name.
           return {
             ...buildSubscriptionOutboundGroup(section['.name'], proxies),
             isSubscription: true,
-            sectionName: section['.name'],
           };
         }
       }
@@ -258,6 +255,7 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
 
   const flagged = data.map((group) => ({
     ...group,
+    sectionName: group.displayName,
     outbounds: group.outbounds.map((outbound) => ({
       ...outbound,
       displayName: withCountryFlag(

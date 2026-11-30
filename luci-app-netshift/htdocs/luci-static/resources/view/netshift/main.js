@@ -1421,9 +1421,14 @@ var NetShiftShellMethods = {
   getClashApiProxies: async () => callBaseMethod(NetShift.AvailableMethods.CLASH_API, [
     NetShift.AvailableClashAPIMethods.GET_PROXIES
   ]),
-  getClashApiProxyLatency: async (tag) => callBaseMethod(
+  getClashApiProxyLatency: async (tag, section) => callBaseMethod(
     NetShift.AvailableMethods.CLASH_API,
-    [NetShift.AvailableClashAPIMethods.GET_PROXY_LATENCY, tag, "5000"],
+    [
+      NetShift.AvailableClashAPIMethods.GET_PROXY_LATENCY,
+      tag,
+      "5000",
+      ...section ? [section] : []
+    ],
     void 0,
     // The dashboard probes many servers at once; batched, they would run
     // one by one and all answer together.
@@ -1980,8 +1985,7 @@ async function getDashboardSections() {
       if (section.proxy_config_type === "subscription") {
         return {
           ...buildSubscriptionOutboundGroup(section[".name"], proxies),
-          isSubscription: true,
-          sectionName: section[".name"]
+          isSubscription: true
         };
       }
     }
@@ -2013,6 +2017,7 @@ async function getDashboardSections() {
   });
   const flagged = data.map((group) => ({
     ...group,
+    sectionName: group.displayName,
     outbounds: group.outbounds.map((outbound) => ({
       ...outbound,
       displayName: withCountryFlag(
@@ -4649,7 +4654,10 @@ async function handleTestSectionLatency(section) {
   }));
   try {
     await runWithConcurrency(probe, LATENCY_PROBE_CONCURRENCY, async (code) => {
-      const latency = await NetShiftShellMethods.getClashApiProxyLatency(code).then((response) => response.success && response.data?.delay || 0).catch(() => 0);
+      const latency = await NetShiftShellMethods.getClashApiProxyLatency(
+        code,
+        section.sectionName
+      ).then((response) => response.success && response.data?.delay || 0).catch(() => 0);
       updateSectionsWidget((widget) => ({
         data: setOutboundLatency(widget.data, code, latency),
         latencyPendingOutbounds: widget.latencyPendingOutbounds.filter(

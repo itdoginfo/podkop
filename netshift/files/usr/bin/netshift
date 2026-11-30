@@ -8900,7 +8900,7 @@ check_environment() {
 #   JSON formatted response
 # Usage:
 #   clash_api get_proxies
-#   clash_api get_proxy_latency <proxy_tag> [timeout]
+#   clash_api get_proxy_latency <proxy_tag> [timeout] [section]
 #   clash_api get_group_latency <group_tag> [timeout]
 #   clash_api set_group_proxy <group_tag> <proxy_tag>
 #######################################
@@ -8914,6 +8914,16 @@ clash_api() {
     fi
     CLASH_URL="$clash_api_controller_address:$SB_CLASH_API_CONTROLLER_PORT"
     config_get TEST_URL "settings" "latency_test_url" "$LATENCY_TEST_URL_DEFAULT"
+    if [ "$action" = "get_proxy_latency" ]; then
+        case "${4:-}" in
+        "" | *[!A-Za-z0-9_]*) ;;
+        *)
+            local section_test_url
+            config_get section_test_url "$4" "urltest_testing_url"
+            [ -z "$section_test_url" ] || TEST_URL="$section_test_url"
+            ;;
+        esac
+    fi
     # An empty value is the same as no option (a cleared field in the UI).
     if [ -z "$TEST_URL" ]; then
         TEST_URL="$LATENCY_TEST_URL_DEFAULT"
@@ -9610,7 +9620,7 @@ get_subscription_info)
     get_subscription_info
     ;;
 clash_api)
-    clash_api "$2" "$3" "$4"
+    clash_api "$2" "$3" "$4" "${5:-}"
     ;;
 show_config)
     show_config
