@@ -121,22 +121,55 @@ subscription_refresh_info() {
     return 0
 }
 
+# Keep local refresh state separate from provider quota metadata.
+subscription_record_refresh() {
+    local section="$1" hash="$2" state="$3" cached="$4" number="$5"
+    local info path tmp previous
+    [ -n "$hash" ] && [ -d "$SUBSCRIPTION_CACHE_FOLDER" ] || return 0
+    info="$(get_subscription_info_cache_path "$section" "$hash")"
+    path="${info%.info.json}.refresh.json"
+    previous="$(jq -r '.lastSuccess // 0' "$path" 2>/dev/null)" || previous=0
+    tmp="$(mktemp "$path.XXXXXX")" || return 0
+    if jq -nc --arg state "$state" --argjson cached "$cached" --argjson number "$number" \
+        --argjson now "$(date +%s)" --argjson previous "$previous" \
+        '{refreshState: $state, usingCache: $cached, feedNumber: $number,
+          lastSuccess: (if $state == "ok" then $now else $previous end)}' > "$tmp"; then
+        mv -f "$tmp" "$path" || rm -f "$tmp"
+    else
+        rm -f "$tmp"
+    fi
+    return 0
+}
+
 # JSON for the dashboard: {"<section>": [{upload, download, total, expire, title}, ...]},
 # one entry per feed of the section. A file that cannot be read is left out; the others stay.
 get_subscription_info() {
-    local file name section next result="{}"
+    local file name section next info refresh result="{}"
 
     [ -d "$SUBSCRIPTION_CACHE_FOLDER" ] || {
         echo "{}"
         return 0
     }
 
-    for file in "$SUBSCRIPTION_CACHE_FOLDER"/*.info.json; do
+    for file in "$SUBSCRIPTION_CACHE_FOLDER"/*.info.json "$SUBSCRIPTION_CACHE_FOLDER"/*.refresh.json; do
         [ -f "$file" ] || continue
         name="${file##*/}"
         section="${name%%.*}"
-        next="$(printf '%s' "$result" | jq -c --arg section "$section" --slurpfile info "$file" \
-            '.[$section] = ((.[$section] // []) + $info)' 2> /dev/null)" || continue
+        case "$file" in
+        *.info.json)
+            info="$file"
+            refresh="${file%.info.json}.refresh.json"
+            ;;
+        *)
+            info="${file%.refresh.json}.info.json"
+            [ ! -f "$info" ] || continue
+            refresh="$file"
+            ;;
+        esac
+        [ -f "$info" ] || info=/dev/null
+        [ -f "$refresh" ] || refresh=/dev/null
+        next="$(printf '%s' "$result" | jq -c --arg section "$section" --slurpfile info "$info" --slurpfile refresh "$refresh" \
+            '.[$section] = ((.[$section] // []) + [($info[0] // {}) + ($refresh[0] // {})])' 2>/dev/null)" || continue
         result="$next"
     done
 

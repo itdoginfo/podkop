@@ -3888,7 +3888,13 @@ function parseSubscriptionInfo(stdout) {
       download: asNumberOrNull(entry.download),
       total: asNumberOrNull(entry.total),
       expire: asNumberOrNull(entry.expire),
-      title: typeof entry.title === "string" ? entry.title : null
+      title: typeof entry.title === "string" ? entry.title : null,
+      ...["ok", "unreachable", "failed"].includes(entry.refreshState) ? {
+        refreshState: entry.refreshState,
+        usingCache: entry.usingCache === true,
+        lastSuccess: asNumberOrNull(entry.lastSuccess) ?? 0,
+        feedNumber: asNumberOrNull(entry.feedNumber) ?? void 0
+      } : {}
     }));
   }
   return result;
@@ -4008,7 +4014,21 @@ function renderSubscriptionInfo(infos) {
           line.daysLeft < 0 ? `${_("Expired")}: ${line.expireDate}` : `${_("Expires")}: ${line.expireDate} (${line.daysLeft} ${_("days left")})`
         );
       }
-      const name = infos.length > 1 && line.title ? `${line.title}: ` : "";
+      if (info.refreshState === "unreachable") {
+        parts.push(_("Subscription server unreachable"));
+      } else if (info.refreshState === "failed") {
+        parts.push(_("Failed to update subscription"));
+      }
+      if (info.usingCache) parts.push(_("Using cached servers"));
+      if (info.lastSuccess && info.lastSuccess > 0 && info.lastSuccess <= now) {
+        parts.push(
+          _("Last successful refresh: %s").format(
+            new Date(info.lastSuccess * 1e3).toLocaleString()
+          )
+        );
+      }
+      const feedLabel = line.title || (info.feedNumber ? _("Feed %s").format(info.feedNumber) : "");
+      const name = infos.length > 1 && feedLabel ? `${feedLabel}: ` : "";
       const text2 = E(
         "span",
         {

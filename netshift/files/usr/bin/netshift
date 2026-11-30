@@ -3705,8 +3705,10 @@ subscription_update_unlocked() {
         names_changed=0
         feed_usable_count=0
         feed_failed_count=0
+        local feed_number=0 using_cache refresh_state
         while IFS= read -r url || [ -n "$url" ]; do
             [ -n "$url" ] || continue
+            feed_number=$((feed_number + 1))
             # A named feed narrows the refresh to that single URL (always paired
             # with a target_section by the caller).
             if [ -n "$target_url" ] && [ "$url" != "$target_url" ]; then
@@ -3726,7 +3728,12 @@ subscription_update_unlocked() {
             if ! wait_for_subscription_connectivity "$section" "$url" "$service_proxy_address" 6 5 5; then
                 echolog "⚠️ Subscription feed not reachable for section '$section': url=$(redact_url_for_log "$url")"
                 feed_failed_count=$((feed_failed_count + 1))
-                subscription_cache_is_usable "$subscription_json_path" && feed_usable_count=$((feed_usable_count + 1))
+                using_cache=false
+                if subscription_cache_is_usable "$subscription_json_path"; then
+                    using_cache=true
+                    feed_usable_count=$((feed_usable_count + 1))
+                fi
+                subscription_record_refresh "$section" "$urlhash" unreachable "$using_cache" "$feed_number"
                 continue
             fi
 
@@ -3745,6 +3752,16 @@ subscription_update_unlocked() {
                 [ "$fingerprint_before" = "$(subscription_nodes_fingerprint "$subscription_json_path")" ]; then
                 update_result=3
             fi
+
+            case "$update_result" in
+            0 | 2 | 3) refresh_state=ok; using_cache=false ;;
+            *)
+                refresh_state=failed
+                using_cache=false
+                subscription_cache_is_usable "$subscription_json_path" && using_cache=true
+                ;;
+            esac
+            subscription_record_refresh "$section" "$urlhash" "$refresh_state" "$using_cache" "$feed_number"
 
             case "$update_result" in
             0)

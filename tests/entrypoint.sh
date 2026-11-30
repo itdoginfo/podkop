@@ -20991,10 +20991,17 @@ test_subscription_info() {
         # one file that cannot be read does not take the other sections away
         printf 'not json {' > "$SUBSCRIPTION_CACHE_FOLDER/broken.dddddddddddddddddddddddddddddddd.info.json"
         echo "broken-file-skipped=$(get_subscription_info | jq -c 'map_values(map(.total))')"
+        subscription_record_refresh main aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ok false 1
+        subscription_record_refresh main aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa unreachable true 1
+        subscription_record_refresh second bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb failed false 2
+        echo "refresh-state=$(get_subscription_info | jq -c '[.main[0] | .total, .refreshState, .usingCache, (.lastSuccess > 0)]')"
+        echo "refresh-no-quota=$(get_subscription_info | jq -c '[.second[0] | .feedNumber, .refreshState, .lastSuccess]')"
     )"
 
     _si() { expect_line "$out" "$1" "$2"; }
 
+    _si "failed refresh keeps the last successful time and quota" 'refresh-state=[3,"unreachable",true,true]'
+    _si "refresh status does not require provider headers" 'refresh-no-quota=[2,"failed",0]'
     _si "all four numbers and the title are read" 'full={"upload":1000,"download":2000,"total":10737418240,"expire":1790000000,"title":"My VPN"}'
     _si "the header name is case-insensitive" "mixed-case=[0,5,0,0]"
     _si "a header with some numbers is usable" "partial=[null,12345,null,null]"

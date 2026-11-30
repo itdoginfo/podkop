@@ -6,6 +6,10 @@ export interface SubscriptionInfo {
   total: number | null;
   expire: number | null;
   title: string | null;
+  refreshState?: 'ok' | 'unreachable' | 'failed';
+  usingCache?: boolean;
+  lastSuccess?: number;
+  feedNumber?: number;
 }
 
 export type SubscriptionInfoBySection = Record<string, SubscriptionInfo[]>;
@@ -54,6 +58,14 @@ export function parseSubscriptionInfo(
         total: asNumberOrNull(entry.total),
         expire: asNumberOrNull(entry.expire),
         title: typeof entry.title === 'string' ? entry.title : null,
+        ...(['ok', 'unreachable', 'failed'].includes(entry.refreshState)
+          ? {
+              refreshState: entry.refreshState,
+              usingCache: entry.usingCache === true,
+              lastSuccess: asNumberOrNull(entry.lastSuccess) ?? 0,
+              feedNumber: asNumberOrNull(entry.feedNumber) ?? undefined,
+            }
+          : {}),
       }));
   }
 

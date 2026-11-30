@@ -155,7 +155,24 @@ function renderSubscriptionInfo(infos: SubscriptionInfo[]) {
         );
       }
 
-      const name = infos.length > 1 && line.title ? `${line.title}: ` : '';
+      if (info.refreshState === 'unreachable') {
+        parts.push(_('Subscription server unreachable'));
+      } else if (info.refreshState === 'failed') {
+        parts.push(_('Failed to update subscription'));
+      }
+      if (info.usingCache) parts.push(_('Using cached servers'));
+      if (info.lastSuccess && info.lastSuccess > 0 && info.lastSuccess <= now) {
+        parts.push(
+          _('Last successful refresh: %s').format(
+            new Date(info.lastSuccess * 1000).toLocaleString(),
+          ),
+        );
+      }
+
+      const feedLabel =
+        line.title ||
+        (info.feedNumber ? _('Feed %s').format(info.feedNumber) : '');
+      const name = infos.length > 1 && feedLabel ? `${feedLabel}: ` : '';
       const text = E(
         'span',
         {

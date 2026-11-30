@@ -3244,3 +3244,15 @@ msgstr ""
 
 msgid "Match this section’s domain and subnet lists only for these client IPs or subnets"
 msgstr ""
+
+msgid "Subscription server unreachable"
+msgstr ""
+
+msgid "Using cached servers"
+msgstr ""
+
+msgid "Last successful refresh: %s"
+msgstr ""
+
+msgid "Feed %s"
+msgstr ""

@@ -2281,3 +2281,15 @@ msgstr "Применять списки только к этим IP"
 
 msgid "Match this section’s domain and subnet lists only for these client IPs or subnets"
 msgstr "Применять списки доменов и подсетей секции только к указанным IP-адресам или подсетям клиентов"
+
+msgid "Subscription server unreachable"
+msgstr "Сервер подписки недоступен"
+
+msgid "Using cached servers"
+msgstr "Используются сохранённые серверы"
+
+msgid "Last successful refresh: %s"
+msgstr "Последнее успешное обновление: %s"
+
+msgid "Feed %s"
+msgstr "Источник %s"
