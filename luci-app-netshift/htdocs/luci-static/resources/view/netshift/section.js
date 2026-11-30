@@ -302,6 +302,25 @@ function createSectionContent(section) {
 
   o = section.taboption(
     "subscription",
+    form.Value,
+    "subscription_source_section",
+    _("Reuse subscription from section"),
+    _(
+      "Enter the name of another enabled subscription section. It downloads the feeds, and this section applies its own filters.",
+    ),
+  );
+  o.rmempty = true;
+  o.depends({ connection_type: "proxy", proxy_config_type: "subscription" });
+  o.validate = function (sectionId, value) {
+    if (!value) return true;
+    if (value === sectionId || !/^[A-Za-z0-9_]+$/.test(value)) {
+      return _("Enter the name of another subscription section");
+    }
+    return true;
+  };
+
+  o = section.taboption(
+    "subscription",
     form.DynamicList,
     "subscription_url",
     _("Subscription URLs"),
@@ -651,6 +670,7 @@ function createSectionContent(section) {
   o.value("6h", _("Every 6 hours"));
   o.value("12h", _("Every 12 hours"));
   o.value("1d", _("Every day"));
+  o.value("provider", _("As recommended by the provider (default: 24 hours)"));
   o.default = "1h";
   o.depends({ connection_type: "proxy", proxy_config_type: "subscription" });
 
@@ -1203,6 +1223,21 @@ function createSectionContent(section) {
   o = section.taboption(
     "subscription",
     form.Flag,
+    "stable_selection",
+    _("Fastest stable server"),
+    _(
+      "Prefer fast servers that respond reliably. Available for ungrouped lists of two to eight servers with list-order mode disabled.",
+    ),
+  );
+  o.default = "0";
+  o.rmempty = false;
+  o.depends({ connection_type: "proxy", proxy_config_type: "urltest" });
+  o.depends({ connection_type: "proxy", proxy_config_type: "urltest_text" });
+  o.depends({ connection_type: "proxy", proxy_config_type: "subscription" });
+
+  o = section.taboption(
+    "subscription",
+    form.Flag,
     "priority_mode",
     _("Prefer servers in list order"),
     _(
@@ -1686,6 +1721,22 @@ function createSectionContent(section) {
   Object.entries(main.DOMAIN_LIST_OPTIONS).forEach(([key, label]) => {
     o.value(key, _(label));
   });
+  const communityLists = o;
+  const communityCatalog = main.NetShiftShellMethods.getCommunityCatalog()
+    .then((reply) => {
+      if (!reply.success || !Array.isArray(reply.data)) return;
+      for (const name of reply.data) {
+        if (!Object.hasOwn(main.DOMAIN_LIST_OPTIONS, name)) {
+          communityLists.value(name, name);
+        }
+      }
+    })
+    .catch(() => {});
+  o.load = function (section_id) {
+    return communityCatalog.then(() =>
+      form.DynamicList.prototype.load.call(this, section_id),
+    );
+  };
   o.rmempty = true;
   let lastValues = [];
   let isProcessing = false;
@@ -2095,6 +2146,34 @@ function createSectionContent(section) {
   o.rmempty = true;
   o.depends("connection_type", "proxy");
   o.depends("connection_type", "vpn");
+  o.validate = function (section_id, value) {
+    // Optional
+    if (!value || value.length === 0) {
+      return true;
+    }
+
+    const validation = main.validateSubnet(value);
+
+    if (validation.valid) {
+      return true;
+    }
+
+    return validation.message;
+  };
+
+  o = section.taboption(
+    "routing",
+    form.DynamicList,
+    "list_source_ips",
+    _("Apply lists only to these IPs"),
+    _(
+      "Match this section’s domain and subnet lists only for these client IPs or subnets",
+    ),
+  );
+  o.placeholder = "192.168.1.2 or 192.168.1.0/24";
+  o.rmempty = true;
+  o.depends({ connection_type: "proxy", global_proxy: "0" });
+  o.depends({ connection_type: "vpn", global_proxy: "0" });
   o.validate = function (section_id, value) {
     // Optional
     if (!value || value.length === 0) {

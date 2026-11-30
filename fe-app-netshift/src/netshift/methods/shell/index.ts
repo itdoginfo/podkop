@@ -174,6 +174,8 @@ export const NetShiftShellMethods = {
       // 15 seconds.
       { nobatch: true, timeout: DNS_BENCHMARK_TIMEOUT },
     ),
+  getCommunityCatalog: async () =>
+    callBaseMethod<string[]>(NetShift.AvailableMethods.GET_COMMUNITY_CATALOG),
   getSubscriptionInfo: async () =>
     callBaseMethod<unknown>(NetShift.AvailableMethods.GET_SUBSCRIPTION_INFO),
   checkNftRules: async () =>
@@ -198,10 +200,15 @@ export const NetShiftShellMethods = {
     callBaseMethod<ClashAPI.Proxies>(NetShift.AvailableMethods.CLASH_API, [
       NetShift.AvailableClashAPIMethods.GET_PROXIES,
     ]),
-  getClashApiProxyLatency: async (tag: string) =>
+  getClashApiProxyLatency: async (tag: string, section?: string) =>
     callBaseMethod<NetShift.GetClashApiProxyLatency>(
       NetShift.AvailableMethods.CLASH_API,
-      [NetShift.AvailableClashAPIMethods.GET_PROXY_LATENCY, tag, '5000'],
+      [
+        NetShift.AvailableClashAPIMethods.GET_PROXY_LATENCY,
+        tag,
+        '5000',
+        ...(section ? [section] : []),
+      ],
       undefined,
       // The dashboard probes many servers at once; batched, they would run
       // one by one and all answer together.

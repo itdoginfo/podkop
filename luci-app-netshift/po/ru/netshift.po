@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: NETSHIFT\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 21:34+0300\n"
-"PO-Revision-Date: 2026-11-30 21:34+0300\n"
+"POT-Creation-Date: 2026-11-30 21:38+0300\n"
+"PO-Revision-Date: 2026-11-30 21:38+0300\n"
 "Last-Translator: review\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -134,6 +134,15 @@ msgstr "Доступна другая сборка"
 msgid "Applicable for SOCKS and Shadowsocks proxy"
 msgstr "Применимо для SOCKS и Shadowsocks прокси"
 
+msgid "Apply changes"
+msgstr "Применить изменения"
+
+msgid "Apply lists only to these IPs"
+msgstr "Применять списки только к этим IP"
+
+msgid "As recommended by the provider (default: 24 hours)"
+msgstr "По рекомендации провайдера (по умолчанию: 24 часа)"
+
 msgid "Ask for a user name and a password. Without a login anyone in your network can use this proxy. If the login is not complete the proxy is not created at all."
 msgstr "Запрашивать имя пользователя и пароль. Без логина этим прокси может пользоваться любой в вашей сети. Если логин задан не полностью, прокси не создаётся вовсе."
 
@@ -160,6 +169,12 @@ msgstr "Автоматические обновления"
 
 msgid "Available actions"
 msgstr "Доступные действия"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Backup section for downloads"
+msgstr "Резервная секция для загрузок"
 
 msgid "BitTorrent public trackers (sing-geosite, for a Block section)"
 msgstr "Публичные BitTorrent-трекеры (sing-geosite, для секции блокировки)"
@@ -626,6 +641,9 @@ msgstr "Включить YACD"
 msgid "Enable YACD WAN Access"
 msgstr "Включить доступ YACD WAN"
 
+msgid "Enter a different section name"
+msgstr "Укажите имя другой секции"
+
 msgid "Enter a domain or an IP address to see which section, DNS server or block handles it."
 msgstr "Введите домен или IP-адрес, чтобы увидеть, какая секция, DNS-сервер или блокировка его обработает."
 
@@ -646,6 +664,12 @@ msgstr "Введите доменные имена без протоколов, 
 
 msgid "Enter subnets in CIDR notation (e.g. 103.21.244.0/22) or single IP addresses"
 msgstr "Введите подсети в нотации CIDR (например, 103.21.244.0/22) или отдельные IP-адреса"
+
+msgid "Enter the name of another enabled subscription section. It downloads the feeds, and this section applies its own filters."
+msgstr "Укажите имя другой включённой секции с подпиской. Она загружает источники, а эта секция применяет свои фильтры."
+
+msgid "Enter the name of another subscription section"
+msgstr "Укажите имя другой секции с подпиской"
 
 msgid "Established connections can skip the marks NetShift sets: turn it off in Network - Firewall"
 msgstr "Установленные соединения могут обходить метки NetShift: выключите его в Сеть - Брандмауэр"
@@ -763,6 +787,12 @@ msgstr "FakeIP: IPv6 идёт через sing-box так же, как IPv4 эт�
 
 msgid "Fastest"
 msgstr "Самый быстрый"
+
+msgid "Fastest stable server"
+msgstr "Быстрый и стабильный"
+
+msgid "Feed %s"
+msgstr "Источник %s"
 
 msgid "Fills the five fields below the way the chosen app on the chosen platform sends them, with a new HWID. A HWID copied from a real device the subscription is bound to does not take one more device slot."
 msgstr "Заполняет пять полей ниже так, как их отправляет выбранное приложение на выбранной платформе, с новым HWID. HWID, скопированный с настоящего устройства, к которому привязана подписка, не займёт лишний слот устройства."
@@ -1145,6 +1175,9 @@ msgstr "Последнее автообновление"
 msgid "Last run"
 msgstr "Последний запуск"
 
+msgid "Last successful refresh: %s"
+msgstr "Последнее успешное обновление: %s"
+
 msgid "Latency test URL"
 msgstr "URL для проверки задержки"
 
@@ -1202,6 +1235,9 @@ msgstr "Основной DNS через outbound"
 msgid "Makes a copy of the section with all its settings under a new name. The copy is switched off and has no Mixed Proxy, so nothing changes until you review and enable it. The copy is saved at once; Save and apply puts it into effect."
 msgstr "Создаёт копию секции со всеми настройками под новым именем. Копия выключена и без Mixed Proxy, поэтому ничего не изменится, пока вы её не проверите и не включите. Копия сохраняется сразу, а «Сохранить и применить» вводит её в действие."
 
+msgid "Match this section’s domain and subnet lists only for these client IPs or subnets"
+msgstr "Применять списки доменов и подсетей секции только к указанным IP-адресам или подсетям клиентов"
+
 msgid "Matched list"
 msgstr "Сработавший список"
 
@@ -1255,6 +1291,9 @@ msgstr "Клиент NaiveProxy установлен, версия:"
 
 msgid "NaiveProxy client removed"
 msgstr "Клиент NaiveProxy удалён"
+
+msgid "Name of a second Proxy or VPN section for subscription and list downloads. The last working path is tried first."
+msgstr "Имя второй секции Proxy или VPN для загрузки подписок и списков. Сначала используется путь, который сработал в прошлый раз."
 
 msgid "NetShift"
 msgstr "NetShift"
@@ -1436,6 +1475,9 @@ msgstr "Закрепить адрес"
 msgid "Plain DNS (port 53) of the devices in the source interfaces is redirected to the router even when a device asks another server, such as a hard-coded 8.8.8.8. Without it such devices never get the FakeIP answers that routing by domain depends on. DNS over TLS/HTTPS is not touched."
 msgstr "Обычный DNS (порт 53) устройств с интерфейсов-источников перенаправляется на роутер, даже если устройство спрашивает другой сервер, например прописанный вручную 8.8.8.8. Без этого такие устройства не получают FakeIP-ответов, от которых зависит маршрутизация по доменам. DNS поверх TLS/HTTPS не затрагивается."
 
+msgid "Prefer fast servers that respond reliably. Available for ungrouped lists of two to eight servers with list-order mode disabled."
+msgstr "Предпочитать быстрые серверы, которые стабильно отвечают. Доступно для списков из двух–восьми серверов без группировки и выбора по порядку."
+
 msgid "Prefer servers in list order"
 msgstr "Предпочитать серверы в порядке списка"
 
@@ -1447,6 +1489,9 @@ msgstr "Подготовить отчёт"
 
 msgid "Preparing the report..."
 msgstr "Готовлю отчёт..."
+
+msgid "Preview NetShift changes"
+msgstr "Предпросмотр изменений NetShift"
 
 msgid "Priority: next server if the previous one fails"
 msgstr "Приоритет: следующий сервер, если предыдущий не отвечает"
@@ -1541,6 +1586,9 @@ msgstr "Восстановлено, перезапускаю службу..."
 msgid "Restored. Reload the page to see the settings."
 msgstr "Восстановлено. Перезагрузите страницу, чтобы увидеть настройки."
 
+msgid "Reuse subscription from section"
+msgstr "Использовать подписку из секции"
+
 msgid "Route"
 msgstr "Маршрут"
 
@@ -1618,6 +1666,15 @@ msgstr "Поиск по имени, адресу или MAC"
 
 msgid "Secret key for authenticating remote access to YACD when WAN access is enabled."
 msgstr "Секретный ключ для аутентификации удаленного доступа к YACD при включенном доступе через WAN."
+
+msgid "Section added"
+msgstr "Секция добавлена"
+
+msgid "Section order changed"
+msgstr "Порядок секций изменён"
+
+msgid "Section removed"
+msgstr "Секция удалена"
 
 msgid "Sections"
 msgstr "Секции"
@@ -1826,6 +1883,9 @@ msgstr "Формат подписки"
 msgid "Subscription grouping"
 msgstr "Группировка подписки"
 
+msgid "Subscription server unreachable"
+msgstr "Сервер подписки недоступен"
+
 msgid "Subscription Update Interval"
 msgstr "Интервал обновления подписки"
 
@@ -2005,6 +2065,9 @@ msgstr "URL-адрес, используемый для проверки под�
 
 msgid "There is no downloaded subscription yet: save the settings and restart the service first."
 msgstr "Подписка ещё не скачана: сначала сохраните настройки и перезапустите сервис."
+
+msgid "These changes are saved and waiting to be applied. The running service still uses the previous settings."
+msgstr "Изменения сохранены и ожидают применения. Работающая служба пока использует прежние настройки."
 
 msgid "This core is built without QUIC: DoH3 and DoQ servers are replaced by DoH and DoT."
 msgstr "Это ядро собрано без QUIC: серверы DoH3 и DoQ заменяются на DoH и DoT."
@@ -2200,6 +2263,9 @@ msgstr "Пользовательские подсети"
 
 msgid "User Subnets List"
 msgstr "Список пользовательских подсетей"
+
+msgid "Using cached servers"
+msgstr "Используются сохранённые серверы"
 
 msgid "Valid"
 msgstr "Валидно"

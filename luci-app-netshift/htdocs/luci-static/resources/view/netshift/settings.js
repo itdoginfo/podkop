@@ -25,7 +25,9 @@ function createSettingsContent(section) {
   section.tab(
     "network",
     _("Network"),
-    _("Source and output interfaces, Bad WAN interface monitoring and devices excluded from routing"),
+    _(
+      "Source and output interfaces, Bad WAN interface monitoring and devices excluded from routing",
+    ),
   );
   section.tab(
     "lists",
@@ -35,12 +37,16 @@ function createSettingsContent(section) {
   section.tab(
     "yacd",
     _("Dashboard"),
-    _("Dashboard tiles, YACD web dashboard access and remote-access protection"),
+    _(
+      "Dashboard tiles, YACD web dashboard access and remote-access protection",
+    ),
   );
   section.tab(
     "advanced",
     _("Advanced"),
-    _("Protocol toggles, file paths and logging. Block DoH only after switching upstream DNS to UDP or DoT."),
+    _(
+      "Protocol toggles, file paths and logging. Block DoH only after switching upstream DNS to UDP or DoT.",
+    ),
   );
 
   // --- DNS tab ---
@@ -189,7 +195,9 @@ function createSettingsContent(section) {
         : server.slice(0, cut).toLowerCase() + server.slice(cut);
     };
     const presetLabel = (server) =>
-      main.DNS_POOL_PRESETS[server] || main.DNS_POOL_PRESETS[lowerHost(server)] || "";
+      main.DNS_POOL_PRESETS[server] ||
+      main.DNS_POOL_PRESETS[lowerHost(server)] ||
+      "";
     // a quieter line under a name (not cbi-value-description: themes put a help icon in front of it)
     const quiet = "opacity:.75;font-size:90%";
     const cellStyle = "vertical-align:middle;padding:.3em .5em";
@@ -255,7 +263,8 @@ function createSettingsContent(section) {
 
       // how it was measured: if the temporary sing-box could not start, the server was
       // asked from the router even though its route says "tunnel"
-      const how = result.via === "tunnel" ? _("via the tunnel") : _("from the router");
+      const how =
+        result.via === "tunnel" ? _("via the tunnel") : _("from the router");
 
       return `${result.ms} ${_("ms")} (${how})`;
     };
@@ -277,38 +286,46 @@ function createSettingsContent(section) {
       body.replaceChildren(
         ...widget.rows.map((row, index) =>
           E("tr", { class: "tr" }, [
-            E("td", { class: "td", style: cellStyle, "data-title": _("Server") }, [
-              presetLabel(row.server)
-                ? E("div", {}, [
-                    presetLabel(row.server),
-                    index === 0 ? mainMark : "",
-                  ])
-                : "",
-              E(
-                presetLabel(row.server) ? "div" : "span",
-                {
-                  style: presetLabel(row.server)
-                    ? `${quiet};word-break:break-all`
-                    : "word-break:break-all",
-                },
-                row.server,
-              ),
-              !presetLabel(row.server) && index === 0 ? mainMark : "",
-            ]),
-            E("td", { class: "td", style: cellStyle, "data-title": _("Route") }, [
-              E(
-                "select",
-                {
-                  class: "cbi-input-select",
-                  change: (ev) => {
-                    row.route = ev.target.value;
-                    delete times[row.server];
-                    redraw();
+            E(
+              "td",
+              { class: "td", style: cellStyle, "data-title": _("Server") },
+              [
+                presetLabel(row.server)
+                  ? E("div", {}, [
+                      presetLabel(row.server),
+                      index === 0 ? mainMark : "",
+                    ])
+                  : "",
+                E(
+                  presetLabel(row.server) ? "div" : "span",
+                  {
+                    style: presetLabel(row.server)
+                      ? `${quiet};word-break:break-all`
+                      : "word-break:break-all",
                   },
-                },
-                routeOptions(row.route),
-              ),
-            ]),
+                  row.server,
+                ),
+                !presetLabel(row.server) && index === 0 ? mainMark : "",
+              ],
+            ),
+            E(
+              "td",
+              { class: "td", style: cellStyle, "data-title": _("Route") },
+              [
+                E(
+                  "select",
+                  {
+                    class: "cbi-input-select",
+                    change: (ev) => {
+                      row.route = ev.target.value;
+                      delete times[row.server];
+                      redraw();
+                    },
+                  },
+                  routeOptions(row.route),
+                ),
+              ],
+            ),
             E(
               "td",
               {
@@ -400,9 +417,7 @@ function createSettingsContent(section) {
 
           results.forEach((result) => {
             times[result.server] =
-              result.ms === null
-                ? null
-                : { ms: result.ms, via: result.via };
+              result.ms === null ? null : { ms: result.ms, via: result.via };
           });
           status.textContent = results.length
             ? ""
@@ -503,9 +518,7 @@ function createSettingsContent(section) {
   // made in isValid() itself (a false answer stops the save), and its message is shown under
   // the table.
   o.isValid = function (section_id) {
-    const servers = (this.rows || [])
-      .map((row) => row.server)
-      .filter(Boolean);
+    const servers = (this.rows || []).map((row) => row.server).filter(Boolean);
     const valid = !servers.length || Boolean(main.dnsServersToOptions(servers));
 
     if (this.problemNode) {
@@ -673,7 +686,9 @@ function createSettingsContent(section) {
     form.ListValue,
     "dns_client_subnet_interface",
     _("WAN interface for the EDNS Client Subnet"),
-    _("With several WAN interfaces choose the one whose address represents you. Automatic uses the first working one."),
+    _(
+      "With several WAN interfaces choose the one whose address represents you. Automatic uses the first working one.",
+    ),
   );
   o.depends("dns_client_subnet_auto", "1");
   o.value("", _("Automatic (first working)"));
@@ -1073,7 +1088,9 @@ function createSettingsContent(section) {
     form.Value,
     "auto_update_time",
     _("Time of the check"),
-    _("HH:MM, router time. Every 12 hours: at this time and twelve hours later."),
+    _(
+      "HH:MM, router time. Every 12 hours: at this time and twelve hours later.",
+    ),
   );
   o.depends({ auto_update: "1", auto_update_interval: "12h" });
   o.depends({ auto_update: "1", auto_update_interval: "1d" });
@@ -1109,7 +1126,9 @@ function createSettingsContent(section) {
     autoUpdateStatus ??= main.NetShiftShellMethods.getAutoUpdateStatus();
     autoUpdateStatus
       .then((reply) => {
-        const lines = reply.success ? main.describeAutoUpdateState(reply.data) : [];
+        const lines = reply.success
+          ? main.describeAutoUpdateState(reply.data)
+          : [];
 
         result.replaceChildren(
           ...(lines.length
@@ -1253,6 +1272,31 @@ function createSettingsContent(section) {
 
   o = section.taboption(
     "lists",
+    form.Value,
+    "download_backup_section",
+    _("Backup section for downloads"),
+    _(
+      "Name of a second Proxy or VPN section for subscription and list downloads. The last working path is tried first.",
+    ),
+  );
+  o.rmempty = true;
+  o.depends("download_lists_via_proxy", "1");
+  o.validate = function (sectionId, value) {
+    if (!value) return true;
+    const primary = this.section.children.find(
+      (option) => option.option === "download_lists_via_proxy_section",
+    );
+    if (
+      !/^[A-Za-z0-9_]+$/.test(value) ||
+      value === primary?.formvalue(sectionId)
+    ) {
+      return _("Enter a different section name");
+    }
+    return true;
+  };
+
+  o = section.taboption(
+    "lists",
     form.Flag,
     "download_components_via_proxy",
     _("Download components via Proxy/VPN"),
@@ -1316,7 +1360,9 @@ function createSettingsContent(section) {
     form.Flag,
     "enable_ipv6",
     _("Enable IPv6 Support"),
-    _("Enable IPv6 TProxy routing, IPv6 DNS inbound, and IPv6 FakeIP support.") +
+    _(
+      "Enable IPv6 TProxy routing, IPv6 DNS inbound, and IPv6 FakeIP support.",
+    ) +
       " " +
       _("Use this only when the router has working IPv6 connectivity."),
   );
@@ -1516,7 +1562,6 @@ function createSettingsContent(section) {
   o.value("panic", "Panic");
   o.default = "warn";
   o.rmempty = false;
-
 }
 
 const EntryPoint = {

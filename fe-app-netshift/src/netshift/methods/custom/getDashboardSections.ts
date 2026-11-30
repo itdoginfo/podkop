@@ -181,6 +181,10 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
             (proxy) => proxy.code === `${section['.name']}-urltest-out`,
           );
 
+          const stable = proxies.find(
+            (proxy) => proxy.code === section['.name'] + '-stable-out',
+          );
+
           // Links are matched to members by tag (<section>-<n>-out), so a
           // skipped link does not shift the names of the ones after it.
           const outbounds = (outbound?.value?.all ?? [])
@@ -211,18 +215,32 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
                 type: outbound?.value?.type || '',
                 selected: selector?.value?.now === outbound?.code,
               },
+              ...(stable
+                ? [
+                    {
+                      code: stable.code,
+                      displayName: _('Fastest stable server'),
+                      latency: stable.value.history?.[0]?.delay || 0,
+                      type: stable.value.type,
+                      selected: selector?.value.now === stable.code,
+                    },
+                  ]
+                : []),
               ...outbounds,
             ],
           };
         }
 
         if (section.proxy_config_type === 'subscription') {
-          // The dashboard refresh buttons address the backend by the UCI
-          // section name.
           return {
             ...buildSubscriptionOutboundGroup(section['.name'], proxies),
             isSubscription: true,
-            sectionName: section['.name'],
+            ...(section.subscription_source_section
+              ? {
+                  subscriptionSourceSection:
+                    section.subscription_source_section,
+                }
+              : {}),
           };
         }
       }
@@ -258,6 +276,7 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
 
   const flagged = data.map((group) => ({
     ...group,
+    sectionName: group.displayName,
     outbounds: group.outbounds.map((outbound) => ({
       ...outbound,
       displayName: withCountryFlag(

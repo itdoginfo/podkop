@@ -401,6 +401,8 @@ SB_DNS_INBOUND_PORT_V6=5354
 SB_SERVICE_MIXED_INBOUND_TAG="service-mixed-in"
 SB_SERVICE_MIXED_INBOUND_ADDRESS="127.0.0.1"
 SB_SERVICE_MIXED_INBOUND_PORT=4534
+SB_SERVICE_BACKUP_INBOUND_PORT=4535
+SB_SERVICE_BACKUP_INBOUND_TAG="service-backup-in"
 # Outbounds
 SB_DIRECT_OUTBOUND_TAG="direct-out"
 # Subscription grouping (task-044). Default codepoint count for prefix-mode
@@ -443,6 +445,8 @@ DOH_BLOCK_PORTS_NFT="443, 853"
 
 ## Lists
 GITHUB_RAW_URL="https://raw.githubusercontent.com/itdoginfo/allow-domains/main"
+COMMUNITY_CATALOG_URL="https://api.github.com/repos/itdoginfo/allow-domains/releases/latest"
+COMMUNITY_CATALOG_FILE="/etc/netshift/community-catalog.json"
 SRS_MAIN_URL="https://github.com/itdoginfo/allow-domains/releases/latest/download"
 SUBNETS_TWITTER="${GITHUB_RAW_URL}/Subnets/IPv4/twitter.lst"
 SUBNETS_META="${GITHUB_RAW_URL}/Subnets/IPv4/meta.lst"

@@ -6519,6 +6519,7 @@ nolog() { :; }
 # Real constant ($SB_SUBSCRIPTION_FASTEST_GROUP_TAG) + cm primitives.
 . "CONSTANTS_PATH"
 . "MANAGER_PATH"
+stable_selection_configure() { :; }
 
 # Pull the shipped helpers VERBATIM out of the live bin so we test shipped code.
 eval "$(awk '/^sing_box_get_unique_outbound_tag\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "BIN_PATH")"
@@ -6601,7 +6602,8 @@ FGEOF
     awk '
         /if \[ "\$group_mode" != "off" \]; then/{p=1}
         p{print}
-        p && /"\$urltest_tag" "true"\)"/{seen_else_end=1; next}
+        p && /# Create urltest \+ selector \(default subscription behaviour\)/{flat=1}
+        flat && /"\$selector_default" "true"\)"$/{seen_else_end=1; next}
         seen_else_end && /^[[:space:]]*fi$/{exit}
     ' "$bin" > "$region"
     # Confirm the region captured BOTH branches: the fastest prepend (grouped),
@@ -6768,6 +6770,7 @@ log() { :; }
 echolog() { :; }
 nolog() { :; }
 is_sing_box_extended() { return 0; }
+stable_selection_configure() { :; }
 
 for fn in sing_box_get_unique_outbound_tag sing_box_build_subscription_feed_groups \
           get_subscription_feed_display_name subscription_merge_feed_outbounds \
@@ -7280,7 +7283,7 @@ FDEOF
     awk '
         /# Create urltest \+ selector \(default subscription behaviour\)/{p=1}
         p{print}
-        p && /"\$selector_tag" "\$selector_outbounds" "\$urltest_tag" "true"\)"/{exit}
+        p && /"\$selector_tag" "\$selector_outbounds" "\$selector_default" "true"\)"/{exit}
     ' "$bin" > "$region"
     if grep -q 'sing_box_build_subscription_feed_groups' "$region" \
         && grep -q 'sing_box_cm_add_selector_outbound' "$region"; then
@@ -18036,6 +18039,58 @@ CCEOF
 # The `latency_test_url` setting of clash_api, extracted verbatim from the bin:
 # default when absent, a configured http(s) URL is used, anything else falls back
 # to the default and says so in the log.
+test_download_backup() {
+    header "Backup download path"
+    local out
+    out="$(
+        local bin="$NETSHIFT_SRC/usr/bin/netshift" work
+        work="$(mktemp -d)" || exit 1
+        TMP_SING_BOX_FOLDER="$work"
+        eval "$(awk '/^download_with_backup\(\)/ {p=1} p {print} p && /^}/ {exit}' "$bin")"
+        get_download_backup_proxy() { echo "127.0.0.1:4535"; }
+        url_host_for_log() { echo "test.example"; }
+        log() { :; }
+        fake_fetch() {
+            printf '%s ' "$3"
+            [ "$3" = "$WORKING_PROXY" ]
+        }
+        WORKING_PROXY="127.0.0.1:4535"
+        printf 'fallback='
+        download_with_backup fake_fetch https://test.example/list "$work/out" 127.0.0.1:4534 3
+        echo "$DOWNLOAD_USED_PROXY"
+        printf 'remember='
+        download_with_backup fake_fetch https://test.example/list "$work/out" 127.0.0.1:4534 3
+        echo "$DOWNLOAD_USED_PROXY"
+        WORKING_PROXY="127.0.0.1:4534"
+        printf 'return='
+        download_with_backup fake_fetch https://test.example/list "$work/out" 127.0.0.1:4534 3
+        echo "$DOWNLOAD_USED_PROXY"
+        rm -rf "$work"
+    )"
+    expect_line "$out" "a failed primary uses the backup" 'fallback=127.0.0.1:4534 127.0.0.1:4535 127.0.0.1:4535'
+    expect_line "$out" "the successful path is tried first next time" 'remember=127.0.0.1:4535 127.0.0.1:4535'
+    expect_line "$out" "the primary is retried after the remembered path fails" 'return=127.0.0.1:4535 127.0.0.1:4534 127.0.0.1:4534'
+}
+
+test_stable_selection() {
+    header "Stable server selection"
+    local out
+    out="$(
+        . "$NETSHIFT_LIB_DIR/stable_selection.sh"
+        rank() { stable_selection_rank "$1" "$2" "$3" 20 | jq -r '.pick // "warmup"'; }
+        echo "warmup=$(rank '{"fast":[25,25],"steady":[55,55]}' '{"fast":25,"steady":55}' '')"
+        echo "steady=$(rank '{"fast":[25,25,0,25],"steady":[55,55,55,55]}' '{"fast":25,"steady":55}' 'fast')"
+        echo "faster=$(rank '{"fast":[25,25,25,25],"steady":[60,60,60,60]}' '{"fast":25,"steady":60}' 'steady')"
+        echo "no-flap=$(rank '{"fast":[25,25,25,25],"steady":[31,31,31,31]}' '{"fast":25,"steady":31}' 'steady')"
+        echo "common-outage=$(stable_selection_rank '{"fast":[25],"steady":[55]}' '{"fast":0,"steady":0}' 'fast' 20 | jq -c .)"
+    )"
+    expect_line "$out" "do not select from only three rounds" 'warmup=warmup'
+    expect_line "$out" "prefer steady 55ms to intermittent 25ms" 'steady=steady'
+    expect_line "$out" "select the faster server when equally reliable" 'faster=fast'
+    expect_line "$out" "retain the active server within the tolerance" 'no-flap=steady'
+    expect_line "$out" "a common outage does not poison the history" 'common-outage={"history":{"fast":[25],"steady":[55]},"pick":null}'
+}
+
 test_latency_url() {
     header "Latency test URL"
 
@@ -18059,14 +18114,17 @@ test_latency_url() {
         config_get() {
             case "$3" in
             latency_test_url) if [ "${LTU_SET:-0}" = 1 ]; then eval "$1=\"\$LTU\""; else eval "$1=\"\${LTU:-$4}\""; fi ;;
+            urltest_testing_url) eval "$1=\"\${SECTION_LTU:-}\"" ;;
             *) eval "$1=\"$4\"" ;;
             esac
         }
         curl() { local a; for a in "$@"; do case "$a" in url=*) echo "{\"$a\":1}" ;; esac; done; }
-        asked() { clash_api get_proxy_latency p | jq -r 'keys[0]'; }
+        asked() { clash_api get_proxy_latency p 5000 "$@" | jq -r 'keys[0]'; }
         LTU=""; echo "latency-default:$(asked)"
         echo "latency-default-silent:$(grep -c 'Invalid latency_test_url' "$LOGF")"
         LTU="https://cp.cloudflare.com/generate_204"; echo "latency-custom:$(asked)"
+        SECTION_LTU="https://probe.example/204"; echo "latency-section:$(asked main)"
+        SECTION_LTU=""; echo "latency-section-empty:$(asked main)"
         : > "$LOGF"
         LTU="not a url"; echo "latency-invalid-falls-back:$(asked)"
         echo "latency-invalid-warned:$(grep -c "^\[warn\] Invalid latency_test_url 'not a url" "$LOGF")"
@@ -18087,6 +18145,8 @@ test_latency_url() {
     }
 
     _ltu_check "latency test: default URL when the setting is absent" 'latency-default:url=https://www.gstatic.com/generate_204'
+    _ltu_check "latency test: the section URL takes precedence" 'latency-section:url=https://probe.example/204'
+    _ltu_check "latency test: an empty section URL uses the global setting" 'latency-section-empty:url=https://cp.cloudflare.com/generate_204'
     _ltu_check "latency test: the default is not reported as invalid" 'latency-default-silent:0'
     _ltu_check "latency test: configured URL is used" 'latency-custom:url=https://cp.cloudflare.com/generate_204'
     _ltu_check "latency test: an invalid URL falls back to the default" 'latency-invalid-falls-back:url=https://www.gstatic.com/generate_204'
@@ -21124,10 +21184,34 @@ test_subscription_info() {
         # one file that cannot be read does not take the other sections away
         printf 'not json {' > "$SUBSCRIPTION_CACHE_FOLDER/broken.dddddddddddddddddddddddddddddddd.info.json"
         echo "broken-file-skipped=$(get_subscription_info | jq -c 'map_values(map(.total))')"
+        subscription_record_refresh main aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ok false 1
+        subscription_record_refresh main aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa unreachable true 1
+        subscription_record_refresh second bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb failed false 2
+        echo "refresh-state=$(get_subscription_info | jq -c '[.main[0] | .total, .refreshState, .usingCache, (.lastSuccess > 0)]')"
+        echo "refresh-no-quota=$(get_subscription_info | jq -c '[.second[0] | .feedNumber, .refreshState, .lastSuccess]')"
+        hdr 'HTTP/1.1 302 Redirect\r\nProfile-Update-Interval: 2\r\n\r\nHTTP/2 200\r\nprofile-update-interval: 12\r\n\r\n'
+        echo "provider-hours=$(info | jq -r '.updateHours')"
+        hdr 'HTTP/1.1 302 Redirect\r\nProfile-Update-Interval: 2\r\n\r\nHTTP/2 200\r\nprofile-update-interval: 721\r\n\r\n'
+        echo "invalid-provider-hours=$(info)"
+        printf '{"updateHours":2}\n' > "$f"
+        date() { echo 2000000000; }
+        printf '{"lastSuccess":1999995000}\n' > "${f%.info.json}.refresh.json"
+        subscription_provider_refresh_due main aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa /nonexistent && echo "early=yes" || echo "early=no"
+        printf '{"lastSuccess":1999990000}\n' > "${f%.info.json}.refresh.json"
+        subscription_provider_refresh_due main aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa /nonexistent && echo "due=yes" || echo "due=no"
+        rm -f "$f"
+        subscription_provider_refresh_due main aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa /nonexistent && echo "default-early=yes" || echo "default-early=no"
     )"
 
     _si() { expect_line "$out" "$1" "$2"; }
 
+    _si "the final HTTP response determines the provider interval" 'provider-hours=12'
+    _si "provider interval outside the range is ignored" 'invalid-provider-hours=NONE'
+    _si "a recent feed is skipped" 'early=no'
+    _si "an expired feed is due" 'due=yes'
+    _si "missing provider metadata falls back to 24 hours" 'default-early=no'
+    _si "failed refresh keeps the last successful time and quota" 'refresh-state=[3,"unreachable",true,true]'
+    _si "refresh status does not require provider headers" 'refresh-no-quota=[2,"failed",0]'
     _si "all four numbers and the title are read" 'full={"upload":1000,"download":2000,"total":10737418240,"expire":1790000000,"title":"My VPN"}'
     _si "the header name is case-insensitive" "mixed-case=[0,5,0,0]"
     _si "a header with some numbers is usable" "partial=[null,12345,null,null]"
@@ -22267,6 +22351,7 @@ test_telegram_fallback() {
         TG_LOG="$work/log"; : > "$TG_LOG"
         log() { printf '[%s] %s\n' "${2:-info}" "$1" >> "$TG_LOG"; }
         eval "$(awk '/^import_community_service_subnet_list_handler\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "$bin")"
+        eval "$(awk '/^download_with_backup\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "$bin")"
         get_service_proxy_address() { :; }
         TG_DOWNLOAD_RC=1
         download_to_file() { [ "$TG_DOWNLOAD_RC" = 0 ] && printf '10.0.0.0/8\n' > "$2"; return "$TG_DOWNLOAD_RC"; }
@@ -25713,7 +25798,12 @@ test_section_own_dns() {
         netshift_ipv6_enabled() { return 0; }
         config_get() { eval "$1=\"\${OD_${2}_${3}:-$4}\""; }
         config_get_bool() { eval "$1=\"\${OD_${2}_${3}:-$4}\""; }
-        config_list_foreach() { local _l _d; eval "_l=\"\${OD_${1}_${2}:-}\""; for _d in $_l; do "$3" "$_d"; done; }
+        config_list_foreach() {
+            local _l _d _callback="$3"
+            eval "_l=\"\${OD_${1}_${2}:-}\""
+            shift 3
+            for _d in $_l; do "$_callback" "$_d" "$@"; done
+        }
         section_is_disabled() { [ "${OD_DISABLED:-}" = "$1" ]; }
         section_has_enabled_lists() { [ "${OD_NOLISTS:-}" != "$1" ]; }
         subscription_outbound_is_unavailable() { [ "${OD_UNAVAILABLE:-}" = "$1" ]; }
@@ -25798,7 +25888,7 @@ test_section_own_dns() {
         # the routing of a section, built by the real configure_routing_for_section_lists with real
         # rule sets for the user lists (prepare_source_ruleset)
         . "$lib/rulesets.sh"
-        for fn in configure_routing_for_section_lists prepare_source_ruleset patch_section_dns_rule_set get_ruleset_tag; do
+        for fn in configure_routing_for_section_lists prepare_source_ruleset patch_section_dns_rule_set get_ruleset_tag include_source_ip_in_routing_handler; do
             eval "$(awk -v f="$fn" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "$bin")"
         done
         TMP_RULESET_FOLDER="$work/rulesets"; mkdir -p "$TMP_RULESET_FOLDER"
@@ -25816,6 +25906,10 @@ test_section_own_dns() {
         OD_vpn1_user_domain_list_type=dynamic; OD_vpn1_user_subnet_list_type=dynamic
         OD_px_user_domain_list_type=dynamic
         echo "resolve-domains-only=$(routing vpn1)"
+        OD_vpn1_list_source_ips="192.168.2.10 fd00:2::/64"
+        routing vpn1 > /dev/null
+        echo "scoped-rules=$(printf '%s' "$config" | jq -c '[.route.rules[] | select(.source_ip_cidr) | [.action, .source_ip_cidr]]')"
+        OD_vpn1_list_source_ips=""
         OD_vpn1_resolve_real_ip_for_routing=1
         echo "resolve-once-with-real-ip=$(routing vpn1)"
         OD_vpn1_resolve_real_ip_for_routing=0
@@ -25910,6 +26004,7 @@ RJ
     _od "an unknown mode is priority, with a warning" "aaaa-bad-mode=[[\"evaluate\",\"dns-own-vpn1-1\",\"vpn1\",[\"AAAA\"],false],[\"respo warned=1"
     _od "real AAAA without own servers still goes to the main DNS" 'aaaa-no-own=[["route","dns-server","vpn1",["AAAA"],false]]'
     _od "the resolve rule stands ahead of the route rule, with the lists patched in once, the first server" 'resolve-order=[["resolve","dns-own-vpn1-1",["vpn1-domains","vpn1-more"]],["route","vpn1-out",["vpn1-domains","vpn1-more"]],["route","direct-out",""]]'
+    _od "Client IPs scope both route and resolve" 'scoped-rules=[["resolve",["192.168.2.10","fd00:2::/64"]],["route",["192.168.2.10","fd00:2::/64"]]]'
     _od "the resolve rule of a VPN section takes its domain lists, not its subnet lists" 'resolve-domains-only=[["dns-own-vpn1-1","vpn1-user-domains-ruleset"]]'
     _od "with resolve_real_ip_for_routing there is still one resolve rule (the section's)" 'resolve-once-with-real-ip=[["dns-own-vpn1-1","vpn1-user-domains-ruleset"]]'
     _od "a proxy section gets no resolve rule (the proxy resolves)" 'resolve-not-for-proxy=[]'
@@ -27419,6 +27514,8 @@ main() {
         domsep)      test_domain_separators ;;
         cachepersist) test_cache_persist ;;
         latencyurl)  test_latency_url ;;
+        stablesel)   test_stable_selection ;;
+        backupdl)    test_download_backup ;;
         geoip)       test_subscription_geoip ;;
         jq)          test_jq_helpers ;;
         cm)          test_config_manager ;;

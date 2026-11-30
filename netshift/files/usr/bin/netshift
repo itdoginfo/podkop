@@ -43,6 +43,7 @@ check_required_file "$NETSHIFT_LIB/lan.sh"
 check_required_file "$NETSHIFT_LIB/update_notice.sh"
 check_required_file "$NETSHIFT_LIB/snapshots.sh"
 check_required_file "$NETSHIFT_LIB/pinguard.sh"
+check_required_file "$NETSHIFT_LIB/stable_selection.sh"
 check_required_file "$NETSHIFT_LIB/dnsbench.sh"
 check_required_file "$NETSHIFT_LIB/subinfo.sh"
 check_required_file "$NETSHIFT_LIB/lint.sh"
@@ -75,6 +76,7 @@ check_required_file "$NETSHIFT_LIB/support.sh"
 . "$NETSHIFT_LIB/update_notice.sh"
 . "$NETSHIFT_LIB/snapshots.sh"
 . "$NETSHIFT_LIB/pinguard.sh"
+. "$NETSHIFT_LIB/stable_selection.sh"
 . "$NETSHIFT_LIB/dnsbench.sh"
 . "$NETSHIFT_LIB/lint.sh"
 . "$NETSHIFT_LIB/feedlist.sh"
@@ -358,9 +360,32 @@ $url"
     fi
 }
 
+# Reuse a single configured owner. Chains, self-references and disabled
+# owners are rejected so a consumer never falls back to stale local URLs.
+subscription_source_owner() {
+    local section="$1" owner nested kind connection disabled
+    config_get owner "$section" "subscription_source_section"
+    if [ -z "$owner" ]; then
+        printf '%s' "$section"
+        return 0
+    fi
+    case "$owner" in *[!A-Za-z0-9_]*) return 1 ;; esac
+    [ "$owner" != "$section" ] || return 1
+    config_get nested "$owner" "subscription_source_section"
+    config_get kind "$owner" "proxy_config_type"
+    config_get connection "$owner" "connection_type"
+    config_get_bool disabled "$owner" disabled 0
+    [ -z "$nested" ] && [ "$kind" = subscription ] && [ "$connection" = proxy ] && [ "$disabled" -eq 0 ] || return 1
+    printf '%s' "$owner"
+}
+
 get_subscription_urls_for_section() {
     local section="$1"
-    local scalar_url
+    local scalar_url source
+    config_get source "$section" "subscription_source_section"
+    if [ -n "$source" ]; then
+        section="$(subscription_source_owner "$section")" || return 1
+    fi
 
     SUBSCRIPTION_URLS_COLLECTED=""
     config_list_foreach "$section" "subscription_url" _collect_subscription_url_handler
@@ -813,6 +838,52 @@ section_has_usable_subscription_cache() {
     return "$found"
 }
 
+# The normal proxy is always the only path until a backup has been selected.
+# Both paths are loopback listeners bound to configured VPN/proxy sections.
+get_download_backup_proxy() {
+    local backup primary
+    config_get backup settings download_backup_section
+    config_get primary settings download_lists_via_proxy_section
+    case "$backup" in "" | *[!A-Za-z0-9_]*) return 1 ;; esac
+    [ "$backup" != "$primary" ] || return 1
+    printf '%s:%s' "$SB_SERVICE_MIXED_INBOUND_ADDRESS" "$SB_SERVICE_BACKUP_INBOUND_PORT"
+}
+
+# $1 fetch function, $2 URL, $3 output, $4 primary address, remaining fetch args.
+download_with_backup() {
+    local fetch="$1" url="$2" output="$3" primary="$4" backup marker key path first second
+    shift 4
+    DOWNLOAD_USED_PROXY="$primary"
+    if [ -z "$primary" ] || ! backup="$(get_download_backup_proxy)"; then
+        "$fetch" "$url" "$output" "$primary" "$@"
+        return "$?"
+    fi
+
+    key="$(printf '%s' "${url%%#*}" | md5sum)"
+    marker="$TMP_SING_BOX_FOLDER/download-paths/${key%% *}"
+    first="$primary" second="$backup"
+    if [ "$(cat "$marker" 2>/dev/null)" = "$backup" ]; then
+        first="$backup" second="$primary"
+    fi
+
+    [ "$#" -eq 0 ] || shift
+    for path in "$first" "$second"; do
+        if "$fetch" "$url" "$output" "$path" 1 "$@"; then
+            DOWNLOAD_USED_PROXY="$path"
+            mkdir -p "${marker%/*}" && printf '%s\n' "$path" > "$marker"
+            if [ "$path" = "$backup" ]; then
+                log "Download used backup proxy: host=$(url_host_for_log "$url")" "info"
+            fi
+            return 0
+        fi
+    done
+    return 1
+}
+
+download_with_backup_subscription() {
+    download_with_backup download_subscription "$@"
+}
+
 wait_for_subscription_connectivity() {
     local section="$1"
     local subscription_url="$2"
@@ -820,7 +891,7 @@ wait_for_subscription_connectivity() {
     local attempts="${4:-12}"
     local wait="${5:-5}"
     local timeout="${6:-5}"
-    local attempt
+    local attempt backup=""
     local SUBSCRIPTION_HWID SUBSCRIPTION_DEVICE_OS SUBSCRIPTION_OS_VERSION SUBSCRIPTION_DEVICE_MODEL SUBSCRIPTION_USER_AGENT
 
     # Embedded Happ subscriptions are decoded locally and have no network endpoint.
@@ -829,8 +900,10 @@ wait_for_subscription_connectivity() {
     esac
 
     load_subscription_client_identity "$section"
+    [ -z "$service_proxy_address" ] || backup="$(get_download_backup_proxy)" || backup=""
     for attempt in $(seq 1 "$attempts"); do
-        if check_subscription_connectivity "$subscription_url" "$service_proxy_address" 1 0 "$timeout"; then
+        if check_subscription_connectivity "$subscription_url" "$service_proxy_address" 1 0 "$timeout" ||
+            { [ -n "$backup" ] && check_subscription_connectivity "$subscription_url" "$backup" 1 0 "$timeout"; }; then
             log "Subscription connectivity check passed for section '$section'" "info"
             return 0
         fi
@@ -894,7 +967,7 @@ download_subscription_into_cache() {
     local urlhash="$6"
     local tmpfile persist_tmpfile url_tmpfile rejected_cache_path tmp_hash rejected_hash validation_reason file_size fallback_tmp
     local configured_user_agent user_agent_cache_path cached_user_agent candidates_file
-    local effective_user_agent download_ok winning_user_agent ua_tmpfile
+    local effective_user_agent download_ok winning_user_agent ua_tmpfile DOWNLOAD_USED_PROXY="$service_proxy_address"
     local subscription_insecure subscription_format_preference decrypt_rc subscription_kind
     local alt_user_agent alt_tmpfile best_count alt_count probed_marker
     local SUBSCRIPTION_HWID SUBSCRIPTION_DEVICE_OS SUBSCRIPTION_OS_VERSION SUBSCRIPTION_DEVICE_MODEL SUBSCRIPTION_USER_AGENT
@@ -997,7 +1070,11 @@ download_subscription_into_cache() {
 
         log "Trying subscription User-Agent for section '$section': $effective_user_agent" "info"
 
-        if ! download_subscription "$subscription_url" "$tmpfile" "$service_proxy_address" 3 2 10 "$effective_user_agent" "$subscription_insecure"; then
+        local fetch=download_subscription
+        if [ -n "$service_proxy_address" ] && get_download_backup_proxy >/dev/null; then
+            fetch=download_with_backup_subscription
+        fi
+        if ! "$fetch" "$subscription_url" "$tmpfile" "$service_proxy_address" 3 2 10 "$effective_user_agent" "$subscription_insecure"; then
             log "Subscription download failed for section '$section' with User-Agent '$effective_user_agent'; trying next candidate" "warn"
             continue
         fi
@@ -1108,7 +1185,7 @@ download_subscription_into_cache() {
     crypt4 | crypt5 | crypt2 | crypt3 | crypt) : ;;
     *)
         subscription_refresh_info "$section" "$subscription_url" "$urlhash" "$winning_user_agent" \
-            "$service_proxy_address" "$subscription_insecure"
+            "$DOWNLOAD_USED_PROXY" "$subscription_insecure"
         ;;
     esac
 
@@ -1172,6 +1249,10 @@ prepare_subscription_cache_for_startup() {
     local subscription_json_path subscription_url_cache_path
     local service_proxy_address had_usable_cache cache_needs_refresh
     local _download_lists_via_proxy section_any_usable url_count
+
+    local shared_source
+    config_get shared_source "$section" "subscription_source_section"
+    [ -z "$shared_source" ] || return 0
 
     config_get connection_type "$section" "connection_type"
     [ "$connection_type" = "proxy" ] || return 0
@@ -2103,7 +2184,9 @@ monitor_sing_box() {
     local crash_count=0
     local backoff=0
     local snapshot_wait=0
-    local priority_last now
+    local priority_last now stable_config_generation generation
+    STABLE_SELECTION_DIR="$(mktemp -d)" || STABLE_SELECTION_DIR=""
+    trap '[ -z "$STABLE_SELECTION_DIR" ] || rm -rf "$STABLE_SELECTION_DIR"' EXIT
     local dont_touch_dhcp
 
     # Record our OWN pid (task-035): the monitor runs detached via setsid, so
@@ -2137,6 +2220,15 @@ monitor_sing_box() {
                 priority_check_sections
                 pin_guard_check_sections
                 failover_check_sections
+                if [ -n "$STABLE_SELECTION_DIR" ]; then
+                    config_get generation settings config_path
+                    generation="$(stat -c '%i:%Y' "$generation" 2>/dev/null)"
+                    if [ "$generation" != "$stable_config_generation" ]; then
+                        rm -f "$STABLE_SELECTION_DIR"/*.json
+                        stable_config_generation="$generation"
+                    fi
+                    stable_selection_cycle
+                fi
             fi
             continue
         fi
@@ -2304,14 +2396,43 @@ migrate_legacy_subscription_url_option() {
     fi
 }
 
+# Refresh the catalogue alongside list updates. Keep the previous valid
+# release metadata when GitHub is unavailable or sends an empty response.
+refresh_community_catalog() {
+    local proxy="${1:-}" catalogue tmp
+    set -- -fsS --max-time 10 "$COMMUNITY_CATALOG_URL"
+    [ -z "$proxy" ] || set -- "$@" -x "http://$proxy"
+    catalogue="$(curl "$@" | jq -ce '
+        [.assets[]?.name | strings | select(endswith(".srs")) | rtrimstr(".srs")
+         | select(length > 0 and length <= 64)
+         | select(explode | all(. == 95 or . == 45 or (. >= 48 and . <= 57) or (. >= 97 and . <= 122)))]
+        | unique | select(length > 0)' 2>/dev/null)" || return 1
+
+    mkdir -p "${COMMUNITY_CATALOG_FILE%/*}" || return 1
+    tmp="$(mktemp "${COMMUNITY_CATALOG_FILE}.XXXXXX")" || return 1
+    if printf '%s\n' "$catalogue" > "$tmp" && mv -f "$tmp" "$COMMUNITY_CATALOG_FILE"; then
+        return 0
+    fi
+    rm -f "$tmp"
+    return 1
+}
+
+get_community_catalog() {
+    jq -ce 'select(type == "array")' "$COMMUNITY_CATALOG_FILE" 2>/dev/null || printf '[]\n'
+}
+
 validate_service() {
-    local service="$1"
+    local service="$1" community_service
 
     for community_service in $COMMUNITY_SERVICES; do
         if [ "$service" = "$community_service" ]; then
             return 0
         fi
     done
+
+    if get_community_catalog | jq -e --arg name "$service" 'index($name) != null' >/dev/null; then
+        return 0
+    fi
 
     log "Invalid service in community lists: $service. Check config and LuCI cache. Aborted." "fatal"
     exit 1
@@ -3406,6 +3527,9 @@ get_subscription_cron_line_for_interval() {
     "12h")
         echo "$((40 + offset)) */12 * * * /usr/bin/netshift subscription_update 12h"
         ;;
+    "provider")
+        echo "8,23,38,53 * * * * /usr/bin/netshift subscription_update provider"
+        ;;
     "1d")
         # Optional $2: HH:MM to run at (default SUBSCRIPTION_UPDATE_TIME_DEFAULT).
         # The time is part of the job so it only refreshes the sections at that
@@ -3446,6 +3570,10 @@ get_subscription_cron_line_for_interval() {
 _collect_subscription_update_interval() {
     local section="$1"
     local connection_type proxy_config_type subscription_update_interval configured_interval ignored_update_time
+
+    local shared_source
+    config_get shared_source "$section" "subscription_source_section"
+    [ -z "$shared_source" ] || return 0
 
     config_get connection_type "$section" "connection_type"
     [ "$connection_type" = "proxy" ] || return 0
@@ -3703,7 +3831,10 @@ list_update() {
         service_proxy_address="$(get_service_proxy_address)"
 
         if [ -n "$service_proxy_address" ]; then
-            if curl -s -x "http://$service_proxy_address" -m $curl_timeout https://github.com > /dev/null; then
+            local backup_proxy=""
+            backup_proxy="$(get_download_backup_proxy)" || backup_proxy=""
+            if curl -s -x "http://$service_proxy_address" -m "$curl_timeout" https://github.com > /dev/null ||
+                { [ -n "$backup_proxy" ] && curl -s -x "http://$backup_proxy" -m "$curl_timeout" https://github.com > /dev/null; }; then
                 echolog "✅ GitHub connection check passed (via proxy)"
                 passed=1
                 break
@@ -3726,6 +3857,12 @@ list_update() {
     if [ "$passed" -eq 0 ]; then
         echolog "❌ GitHub connection check failed after $curl_attempts attempts"
         return 1
+    fi
+
+    if ! refresh_community_catalog "$service_proxy_address"; then
+        if [ -z "${backup_proxy:-}" ] || ! refresh_community_catalog "$backup_proxy"; then
+            log "Community catalogue refresh failed; retaining the cached catalogue" "debug"
+        fi
     fi
 
     if ! ensure_nft_ready_for_list_update; then
@@ -3921,6 +4058,10 @@ subscription_update_unlocked() {
         local section="$1"
         local connection_type proxy_config_type subscription_update_interval
 
+        local shared_source
+        config_get shared_source "$section" "subscription_source_section"
+        [ -z "$shared_source" ] || return 1
+
         config_get connection_type "$section" "connection_type"
         [ "$connection_type" = "proxy" ] || return 1
 
@@ -4016,8 +4157,10 @@ subscription_update_unlocked() {
         names_changed=0
         feed_usable_count=0
         feed_failed_count=0
+        local feed_number=0 processed_feeds=0 using_cache refresh_state
         while IFS= read -r url || [ -n "$url" ]; do
             [ -n "$url" ] || continue
+            feed_number=$((feed_number + 1))
             # A named feed narrows the refresh to that single URL (always paired
             # with a target_section by the caller).
             if [ -n "$target_url" ] && [ "$url" != "$target_url" ]; then
@@ -4026,6 +4169,12 @@ subscription_update_unlocked() {
             urlhash="$(get_subscription_url_hash "$url")"
             subscription_json_path="$(get_subscription_json_path "$section" "$urlhash")"
             subscription_url_cache_path="$(get_subscription_url_cache_path "$section" "$urlhash")"
+            if [ "$target_interval" = provider ] &&
+                ! subscription_provider_refresh_due "$section" "$urlhash" "$subscription_json_path"; then
+                subscription_cache_is_usable "$subscription_json_path" && feed_usable_count=$((feed_usable_count + 1))
+                continue
+            fi
+            processed_feeds=$((processed_feeds + 1))
 
             service_proxy_address="$(get_subscription_download_proxy_address "$section" "runtime" || echo '')"
             if [ -n "$service_proxy_address" ]; then
@@ -4037,7 +4186,12 @@ subscription_update_unlocked() {
             if ! wait_for_subscription_connectivity "$section" "$url" "$service_proxy_address" 6 5 5; then
                 echolog "⚠️ Subscription feed not reachable for section '$section': url=$(redact_url_for_log "$url")"
                 feed_failed_count=$((feed_failed_count + 1))
-                subscription_cache_is_usable "$subscription_json_path" && feed_usable_count=$((feed_usable_count + 1))
+                using_cache=false
+                if subscription_cache_is_usable "$subscription_json_path"; then
+                    using_cache=true
+                    feed_usable_count=$((feed_usable_count + 1))
+                fi
+                subscription_record_refresh "$section" "$urlhash" unreachable "$using_cache" "$feed_number"
                 continue
             fi
 
@@ -4056,6 +4210,16 @@ subscription_update_unlocked() {
                 [ "$fingerprint_before" = "$(subscription_nodes_fingerprint "$subscription_json_path")" ]; then
                 update_result=3
             fi
+
+            case "$update_result" in
+            0 | 2 | 3) refresh_state=ok; using_cache=false ;;
+            *)
+                refresh_state=failed
+                using_cache=false
+                subscription_cache_is_usable "$subscription_json_path" && using_cache=true
+                ;;
+            esac
+            subscription_record_refresh "$section" "$urlhash" "$refresh_state" "$using_cache" "$feed_number"
 
             case "$update_result" in
             0)
@@ -4089,6 +4253,7 @@ subscription_update_unlocked() {
             esac
         done < "$urls_tmp"
         rm -f "$urls_tmp"
+        [ "$processed_feeds" -gt 0 ] || return 0
 
         if [ "${SUBSCRIPTION_CLEAR_IN_PROGRESS:-0}" = 1 ] && [ "$feed_failed_count" -gt 0 ]; then
             SUBSCRIPTION_CLEAR_FAILED_FEEDS=1
@@ -4496,7 +4661,15 @@ subscription_update_feed_worker() {
         fi
     fi
 
-    subscription_update "" "" "$section" "$target_url"
+    local source_section owner_section="$section"
+    config_get source_section "$section" "subscription_source_section"
+    if [ -n "$source_section" ]; then
+        owner_section="$(subscription_source_owner "$section")" || {
+            jq -nc '{success:false,message:"The shared subscription source is unavailable"}'
+            return 1
+        }
+    fi
+    subscription_update "" "" "$owner_section" "$target_url"
     update_rc=$?
 
     if [ -n "$feed" ]; then
@@ -5333,7 +5506,9 @@ configure_outbound_handler() {
                 selector_outbounds="$(comma_string_to_json_array "$_member_outbound_tags,$urltest_tag")"
                 config="$(sing_box_cm_add_urltest_outbound "$config" "$urltest_tag" "$urltest_outbounds" \
                     "$urltest_testing_url" "$urltest_check_interval" "$urltest_tolerance")"
-                config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$urltest_tag" "true")"
+                local selector_default="$urltest_tag"
+                stable_selection_configure "$section" "$urltest_tag" "$urltest_outbounds"
+                config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$selector_default" "true")"
             fi
             ;;
         selector_text)
@@ -5387,7 +5562,9 @@ configure_outbound_handler() {
                 selector_outbounds="$(comma_string_to_json_array "$_member_outbound_tags,$urltest_tag")"
                 config="$(sing_box_cm_add_urltest_outbound "$config" "$urltest_tag" "$urltest_outbounds" \
                     "$urltest_testing_url" "$urltest_check_interval" "$urltest_tolerance")"
-                config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$urltest_tag" "true")"
+                local selector_default="$urltest_tag"
+                stable_selection_configure "$section" "$urltest_tag" "$urltest_outbounds"
+                config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$selector_default" "true")"
             fi
             ;;
         subscription)
@@ -5473,6 +5650,15 @@ configure_outbound_handler() {
                 log "Subscription parameter filter enabled for section '$section': $SUBSCRIPTION_PARAM_FILTER" "debug"
             fi
 
+            local cache_owner="$section" shared_source
+            config_get shared_source "$section" "subscription_source_section"
+            if [ -n "$shared_source" ]; then
+                cache_owner="$(subscription_source_owner "$section")" || {
+                    log "Invalid shared subscription source '$shared_source' for section '$section'" "warn"
+                    mark_section_outbound_unavailable "$section"
+                    return 0
+                }
+            fi
             mkdir -p "$TMP_SUBSCRIPTION_FOLDER"
             if ! ensure_subscription_cache_dir; then
                 log "Subscription cache recovery is busy or failed; section '$section' will remain unavailable until the cache is restored" "warn"
@@ -5482,7 +5668,7 @@ configure_outbound_handler() {
             fi
             migrate_subscription_cache_from_tmp
             # Always hash per URL; reap any stale legacy bare-"${section}.<ext>".
-            reap_legacy_subscription_cache_files "$section"
+            [ "$cache_owner" != "$section" ] || reap_legacy_subscription_cache_files "$section"
 
             subscription_urls_tmp="$(mktemp "${TMPDIR:-/tmp}/netshift-cfg-urls.XXXXXX")" || {
                 log "Failed to enumerate subscription URLs for section '$section'. Aborted." "fatal"
@@ -5499,7 +5685,7 @@ configure_outbound_handler() {
                 mark_section_without_links "$section" "subscription URL (subscription_url)"
                 return 0
             fi
-            reap_orphan_subscription_cache_files "$section" "$subscription_urls_tmp"
+            [ "$cache_owner" != "$section" ] || reap_orphan_subscription_cache_files "$section" "$subscription_urls_tmp"
 
             log "Section '$section' has $subscription_url_count subscription feed(s)" "debug"
 
@@ -5507,6 +5693,7 @@ configure_outbound_handler() {
             # Each URL is downloaded/validated/normalized into its own per-URL
             # cache. One dead/empty feed must NOT abort the others.
             while IFS= read -r subscription_url || [ -n "$subscription_url" ]; do
+                [ "$cache_owner" = "$section" ] || break
                 [ -n "$subscription_url" ] || continue
                 urlhash="$(get_subscription_url_hash "$subscription_url")"
                 subscription_json_path="$(get_subscription_json_path "$section" "$urlhash")"
@@ -5561,7 +5748,7 @@ configure_outbound_handler() {
                 exit 1
             }
             printf '%s' '{"outbounds":[]}' > "$merged_json_path"
-            subscription_merge_section_feeds "$section" "$subscription_urls_tmp" "$merged_json_path"
+            subscription_merge_section_feeds "$cache_owner" "$subscription_urls_tmp" "$merged_json_path"
             usable_feed_count="$SUBSCRIPTION_USABLE_FEED_COUNT"
             subscription_feed_names_json="$SUBSCRIPTION_FEED_NAMES_JSON"
             subscription_feed_hashes_json="$SUBSCRIPTION_FEED_HASHES_JSON"
@@ -5771,7 +5958,9 @@ configure_outbound_handler() {
                     fi
                     config="$(sing_box_cm_add_urltest_outbound "$config" "$urltest_tag" "$urltest_outbounds" \
                         "$urltest_testing_url" "$urltest_check_interval" "$urltest_tolerance")"
-                    config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$urltest_tag" "true")"
+                    selector_default="$urltest_tag"
+                    stable_selection_configure "$section" "$urltest_tag" "$urltest_outbounds"
+                    config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$selector_default" "true")"
                 fi
             fi
             ;;
@@ -7494,10 +7683,14 @@ configure_routing_for_section_lists() {
     config_get section_connection_type "$section" "connection_type"
     config_get_bool resolve_real_ip_for_routing "$section" "resolve_real_ip_for_routing" 0
 
+    local list_source_ips="" scope_resolve_tag=""
     case "$section_connection_type" in
     proxy | vpn)
         local global_proxy
         config_get_bool global_proxy "$section" "global_proxy" 0
+        if [ "$global_proxy" -eq 0 ]; then
+            config_get list_source_ips "$section" "list_source_ips"
+        fi
         if [ "$global_proxy" -eq 1 ]; then
             route_rule_tag="$SB_EXCLUSION_RULE_TAG"
         else
@@ -7581,8 +7774,16 @@ configure_routing_for_section_lists() {
     if [ "$resolve_real_ip_for_routing" -eq 1 ] && [ "$section_connection_type" != "dns" ] &&
         [ -z "$SECTION_RESOLVE_RULE_TAG" ]; then
         [ -n "$own_dns_tags" ] || own_dns_tags="$SB_DNS_SERVER_TAG"
-        config=$(sing_box_cm_add_resolve_rule "$config" "$route_rule_tag" "$(gen_id)" "${own_dns_tags%% *}")
+        scope_resolve_tag="$(gen_id)"
+        config=$(sing_box_cm_add_resolve_rule "$config" "$route_rule_tag" "$scope_resolve_tag" "${own_dns_tags%% *}")
         log "Added resolve rule for '$section' section" "debug"
+    fi
+    if [ -n "${list_source_ips:-}" ]; then
+        config_list_foreach "$section" "list_source_ips" include_source_ip_in_routing_handler "$route_rule_tag"
+        scope_resolve_tag="${SECTION_RESOLVE_RULE_TAG:-$scope_resolve_tag}"
+        if [ -n "$scope_resolve_tag" ]; then
+            config_list_foreach "$section" "list_source_ips" include_source_ip_in_routing_handler "$scope_resolve_tag"
+        fi
     fi
 }
 
@@ -7882,6 +8083,15 @@ sing_box_additional_inbounds() {
         fi
     fi
 
+    local backup_section
+    if [ -n "$(get_service_proxy_address)" ] && get_download_backup_proxy >/dev/null; then
+        config_get backup_section settings download_backup_section
+        if ! download_proxy_section_is_unavailable "$backup_section"; then
+            config="$(sing_box_cf_add_mixed_inbound_and_route_rule "$config" "$SB_SERVICE_BACKUP_INBOUND_TAG" \
+                "$SB_SERVICE_MIXED_INBOUND_ADDRESS" "$SB_SERVICE_BACKUP_INBOUND_PORT" "$(get_outbound_tag_by_section "$backup_section")")"
+        fi
+    fi
+
     MIXED_PROXY_PORTS_USED=""
     foreach_active_section configure_section_mixed_proxy "section"
 }
@@ -7889,6 +8099,10 @@ sing_box_additional_inbounds() {
 # The ports the section proxies may not use: the ones NetShift itself listens on.
 mixed_proxy_port_is_reserved() {
     case "$1" in
+    "$SB_SERVICE_BACKUP_INBOUND_PORT")
+        [ -n "$(get_service_proxy_address)" ] && get_download_backup_proxy > /dev/null
+        return "$?"
+        ;;
     "$SB_SERVICE_MIXED_INBOUND_PORT" | "$SB_TPROXY_INBOUND_PORT" | "$SB_TPROXY_INBOUND_PORT_V6" | "$SB_CLASH_API_CONTROLLER_PORT" | "$SB_DNS_INBOUND_PORT" | "$SB_DNS_INBOUND_PORT_V6") return 0 ;;
     esac
     return 1
@@ -8063,7 +8277,7 @@ import_community_service_subnet_list_handler() {
     tmpfile=$(mktemp)
     http_proxy_address="$(get_service_proxy_address)"
 
-    download_to_file "$url" "$tmpfile" "$http_proxy_address"
+    download_with_backup download_to_file "$url" "$tmpfile" "$http_proxy_address" 3
 
     if [ $? -ne 0 ] || [ ! -s "$tmpfile" ]; then
         if [ "$service" = "telegram" ]; then
@@ -8125,7 +8339,7 @@ import_domains_from_remote_plain_file() {
     tmpfile=$(mktemp)
     http_proxy_address="$(get_service_proxy_address)"
 
-    download_to_file "$url" "$tmpfile" "$http_proxy_address"
+    download_with_backup download_to_file "$url" "$tmpfile" "$http_proxy_address" 3
 
     if [ $? -ne 0 ] || [ ! -s "$tmpfile" ]; then
         log "Download $url list failed" "error"
@@ -8194,7 +8408,7 @@ import_subnets_from_remote_json_file() {
     subnets_tmpfile="$(mktemp)"
     http_proxy_address="$(get_service_proxy_address)"
 
-    download_to_file "$url" "$json_tmpfile" "$http_proxy_address"
+    download_with_backup download_to_file "$url" "$json_tmpfile" "$http_proxy_address" 3
 
     if [ $? -ne 0 ] || [ ! -s "$json_tmpfile" ]; then
         log "Download $url list failed" "error"
@@ -8217,7 +8431,7 @@ import_subnets_from_remote_srs_file() {
     subnets_tmpfile="$(mktemp)"
     http_proxy_address="$(get_service_proxy_address)"
 
-    download_to_file "$url" "$binary_tmpfile" "$http_proxy_address"
+    download_with_backup download_to_file "$url" "$binary_tmpfile" "$http_proxy_address" 3
 
     if [ $? -ne 0 ] || [ ! -s "$binary_tmpfile" ]; then
         log "Download $url list failed" "error"
@@ -8244,7 +8458,7 @@ import_subnets_from_remote_plain_file() {
     tmpfile=$(mktemp)
     http_proxy_address="$(get_service_proxy_address)"
 
-    download_to_file "$url" "$tmpfile" "$http_proxy_address"
+    download_with_backup download_to_file "$url" "$tmpfile" "$http_proxy_address" 3
 
     if [ $? -ne 0 ] || [ ! -s "$tmpfile" ]; then
         log "Download $url list failed" "error"
@@ -9324,7 +9538,7 @@ check_environment() {
 #   JSON formatted response
 # Usage:
 #   clash_api get_proxies
-#   clash_api get_proxy_latency <proxy_tag> [timeout]
+#   clash_api get_proxy_latency <proxy_tag> [timeout] [section]
 #   clash_api get_group_latency <group_tag> [timeout]
 #   clash_api set_group_proxy <group_tag> <proxy_tag>
 #######################################
@@ -9338,6 +9552,16 @@ clash_api() {
     fi
     CLASH_URL="$clash_api_controller_address:$SB_CLASH_API_CONTROLLER_PORT"
     config_get TEST_URL "settings" "latency_test_url" "$LATENCY_TEST_URL_DEFAULT"
+    if [ "$action" = "get_proxy_latency" ]; then
+        case "${4:-}" in
+        "" | *[!A-Za-z0-9_]*) ;;
+        *)
+            local section_test_url
+            config_get section_test_url "$4" "urltest_testing_url"
+            [ -z "$section_test_url" ] || TEST_URL="$section_test_url"
+            ;;
+        esac
+    fi
     # An empty value is the same as no option (a cleared field in the UI).
     if [ -z "$TEST_URL" ]; then
         TEST_URL="$LATENCY_TEST_URL_DEFAULT"
@@ -9890,6 +10114,7 @@ Available commands:
     dns_benchmark [--section <section>] [server...]
                             Time each DNS server (the configured ones by default) the way its queries go;
                             with --section the given servers go the way of that section's own DNS
+    get_community_catalog   Print available community list names as JSON
     get_subscription_info   Print the traffic and expiry the subscription panels report as JSON
     clash_api               Clash API interface for managing proxies and groups
     show_config             Display current NetShift configuration
@@ -10030,11 +10255,14 @@ dns_benchmark)
     shift
     dns_benchmark "$@"
     ;;
+get_community_catalog)
+    get_community_catalog
+    ;;
 get_subscription_info)
     get_subscription_info
     ;;
 clash_api)
-    clash_api "$2" "$3" "$4"
+    clash_api "$2" "$3" "$4" "${5:-}"
     ;;
 show_config)
     show_config

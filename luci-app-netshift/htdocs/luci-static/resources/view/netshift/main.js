@@ -1177,6 +1177,7 @@ var NetShift;
     AvailableMethods2["CONFIG_SNAPSHOT"] = "config_snapshot";
     AvailableMethods2["GET_PIN_GUARD_EVENTS"] = "get_pin_guard_events";
     AvailableMethods2["DNS_BENCHMARK"] = "dns_benchmark";
+    AvailableMethods2["GET_COMMUNITY_CATALOG"] = "get_community_catalog";
     AvailableMethods2["GET_SUBSCRIPTION_INFO"] = "get_subscription_info";
     AvailableMethods2["CHECK_NFT_RULES"] = "check_nft_rules";
     AvailableMethods2["GET_STATUS"] = "get_status";
@@ -1404,6 +1405,7 @@ var NetShiftShellMethods = {
     // 15 seconds.
     { nobatch: true, timeout: DNS_BENCHMARK_TIMEOUT }
   ),
+  getCommunityCatalog: async () => callBaseMethod(NetShift.AvailableMethods.GET_COMMUNITY_CATALOG),
   getSubscriptionInfo: async () => callBaseMethod(NetShift.AvailableMethods.GET_SUBSCRIPTION_INFO),
   checkNftRules: async () => callBaseMethod(
     NetShift.AvailableMethods.CHECK_NFT_RULES
@@ -1421,9 +1423,14 @@ var NetShiftShellMethods = {
   getClashApiProxies: async () => callBaseMethod(NetShift.AvailableMethods.CLASH_API, [
     NetShift.AvailableClashAPIMethods.GET_PROXIES
   ]),
-  getClashApiProxyLatency: async (tag) => callBaseMethod(
+  getClashApiProxyLatency: async (tag, section) => callBaseMethod(
     NetShift.AvailableMethods.CLASH_API,
-    [NetShift.AvailableClashAPIMethods.GET_PROXY_LATENCY, tag, "5000"],
+    [
+      NetShift.AvailableClashAPIMethods.GET_PROXY_LATENCY,
+      tag,
+      "5000",
+      ...section ? [section] : []
+    ],
     void 0,
     // The dashboard probes many servers at once; batched, they would run
     // one by one and all answer together.
@@ -1785,7 +1792,7 @@ function buildSubscriptionOutboundGroup(sectionName, proxies) {
   const topLevel = selectorItems.filter((item) => !groupedCodes.has(item.code)).map(
     (item) => toOutbound(
       item,
-      item.code === legacyFastestCode ? _("Fastest") : void 0
+      item.code === legacyFastestCode ? _("Fastest") : item.code === sectionName + "-stable-out" ? _("Fastest stable server") : void 0
     )
   );
   const subgroups = feedGroups.map((item) => ({
@@ -1952,6 +1959,9 @@ async function getDashboardSections() {
         const outbound = proxies.find(
           (proxy) => proxy.code === `${section[".name"]}-urltest-out`
         );
+        const stable = proxies.find(
+          (proxy) => proxy.code === section[".name"] + "-stable-out"
+        );
         const outbounds = (outbound?.value?.all ?? []).map((code) => proxies.find((item) => item.code === code)).map((item) => ({
           code: item?.code || "",
           displayName: getProxyUrlName(
@@ -1973,6 +1983,15 @@ async function getDashboardSections() {
               type: outbound?.value?.type || "",
               selected: selector?.value?.now === outbound?.code
             },
+            ...stable ? [
+              {
+                code: stable.code,
+                displayName: _("Fastest stable server"),
+                latency: stable.value.history?.[0]?.delay || 0,
+                type: stable.value.type,
+                selected: selector?.value.now === stable.code
+              }
+            ] : [],
             ...outbounds
           ]
         };
@@ -1981,7 +2000,9 @@ async function getDashboardSections() {
         return {
           ...buildSubscriptionOutboundGroup(section[".name"], proxies),
           isSubscription: true,
-          sectionName: section[".name"]
+          ...section.subscription_source_section ? {
+            subscriptionSourceSection: section.subscription_source_section
+          } : {}
         };
       }
     }
@@ -2013,6 +2034,7 @@ async function getDashboardSections() {
   });
   const flagged = data.map((group) => ({
     ...group,
+    sectionName: group.displayName,
     outbounds: group.outbounds.map((outbound) => ({
       ...outbound,
       displayName: withCountryFlag(
@@ -3857,7 +3879,7 @@ function sortOutboundsByLatency(outbounds) {
 // src/helpers/subscriptionInfo.ts
 var asNumberOrNull = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
 function subscriptionInfoOf(info, section) {
-  return info[section.displayName] ?? [];
+  return info[section.subscriptionSourceSection || section.displayName] ?? [];
 }
 function parseSubscriptionInfo(stdout) {
   let data = stdout;
@@ -3881,7 +3903,13 @@ function parseSubscriptionInfo(stdout) {
       download: asNumberOrNull(entry.download),
       total: asNumberOrNull(entry.total),
       expire: asNumberOrNull(entry.expire),
-      title: typeof entry.title === "string" ? entry.title : null
+      title: typeof entry.title === "string" ? entry.title : null,
+      ...["ok", "unreachable", "failed"].includes(entry.refreshState) ? {
+        refreshState: entry.refreshState,
+        usingCache: entry.usingCache === true,
+        lastSuccess: asNumberOrNull(entry.lastSuccess) ?? 0,
+        feedNumber: asNumberOrNull(entry.feedNumber) ?? void 0
+      } : {}
     }));
   }
   return result;
@@ -4001,7 +4029,21 @@ function renderSubscriptionInfo(infos) {
           line.daysLeft < 0 ? `${_("Expired")}: ${line.expireDate}` : `${_("Expires")}: ${line.expireDate} (${line.daysLeft} ${_("days left")})`
         );
       }
-      const name = infos.length > 1 && line.title ? `${line.title}: ` : "";
+      if (info.refreshState === "unreachable") {
+        parts.push(_("Subscription server unreachable"));
+      } else if (info.refreshState === "failed") {
+        parts.push(_("Failed to update subscription"));
+      }
+      if (info.usingCache) parts.push(_("Using cached servers"));
+      if (info.lastSuccess && info.lastSuccess > 0 && info.lastSuccess <= now) {
+        parts.push(
+          _("Last successful refresh: %s").format(
+            new Date(info.lastSuccess * 1e3).toLocaleString()
+          )
+        );
+      }
+      const feedLabel = line.title || (info.feedNumber ? _("Feed %s").format(info.feedNumber) : "");
+      const name = infos.length > 1 && feedLabel ? `${feedLabel}: ` : "";
       const text2 = E(
         "span",
         {
@@ -4649,7 +4691,10 @@ async function handleTestSectionLatency(section) {
   }));
   try {
     await runWithConcurrency(probe, LATENCY_PROBE_CONCURRENCY, async (code) => {
-      const latency = await NetShiftShellMethods.getClashApiProxyLatency(code).then((response) => response.success && response.data?.delay || 0).catch(() => 0);
+      const latency = await NetShiftShellMethods.getClashApiProxyLatency(
+        code,
+        section.sectionName
+      ).then((response) => response.success && response.data?.delay || 0).catch(() => 0);
       updateSectionsWidget((widget) => ({
         data: setOutboundLatency(widget.data, code, latency),
         latencyPendingOutbounds: widget.latencyPendingOutbounds.filter(

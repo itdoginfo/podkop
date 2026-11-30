@@ -67,6 +67,7 @@ export namespace NetShift {
     CONFIG_SNAPSHOT = 'config_snapshot',
     GET_PIN_GUARD_EVENTS = 'get_pin_guard_events',
     DNS_BENCHMARK = 'dns_benchmark',
+    GET_COMMUNITY_CATALOG = 'get_community_catalog',
     GET_SUBSCRIPTION_INFO = 'get_subscription_info',
     CHECK_NFT_RULES = 'check_nft_rules',
     GET_STATUS = 'get_status',
@@ -131,6 +132,7 @@ export namespace NetShift {
     // refresh the section (or one of its feeds) after a click.
     isSubscription?: boolean;
     sectionName?: string;
+    subscriptionSourceSection?: string;
   }
 
   export interface ConfigProxyUrlTestSection {
@@ -173,6 +175,7 @@ export namespace NetShift {
     connection_type: 'proxy';
     proxy_config_type: 'subscription';
     subscription_url: string[];
+    subscription_source_section?: string;
     subscription_format_preference?: 'auto' | 'xray' | 'singbox';
     subscription_update_interval?: string;
     subscription_update_time?: string;

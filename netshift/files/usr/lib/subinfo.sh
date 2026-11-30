@@ -42,30 +42,37 @@ subscription_profile_title() {
 # nothing when the panel sent no usable `subscription-userinfo`.
 subscription_info_from_headers() {
     local headers_file="$1"
-    local userinfo title upload download total expire
+    local userinfo title upload download total expire update_hours
 
     userinfo="$(tr -d '\r' < "$headers_file" | sed -n 's/^[Ss]ubscription-[Uu]serinfo:[[:space:]]*//p' | sed -n '$p')"
-    [ -n "$userinfo" ] || return 1
+    update_hours="$(tr -d '\r' < "$headers_file" | awk '
+        /^HTTP\// { hours = "" }
+        tolower($1) == "profile-update-interval:" && NF == 2 { hours = $2 }
+        END { print hours }
+    ')"
+    case "$update_hours" in
+    "" | *[!0-9]*) update_hours="" ;;
+    *) [ "${#update_hours}" -le 3 ] && [ "$update_hours" -ge 1 ] && [ "$update_hours" -le 720 ] || update_hours="" ;;
+    esac
 
     upload="$(subscription_userinfo_value "$userinfo" upload)"
     download="$(subscription_userinfo_value "$userinfo" download)"
     total="$(subscription_userinfo_value "$userinfo" total)"
     expire="$(subscription_userinfo_value "$userinfo" expire)"
-    # a header with none of the numbers is not usable
-    [ -n "$upload$download$total$expire" ] || return 1
+    [ -n "$upload$download$total$expire$update_hours" ] || return 1
 
     title="$(tr -d '\r' < "$headers_file" | sed -n 's/^[Pp]rofile-[Tt]itle:[[:space:]]*//p' | sed -n '$p')"
     title="$(subscription_profile_title "$title" | tr -d '\n' | cut -c1-80)"
     jq -n -c \
         --arg upload "$upload" --arg download "$download" --arg total "$total" --arg expire "$expire" \
-        --arg title "$title" \
+        --arg title "$title" --arg update_hours "$update_hours" \
         '{
             upload: (if $upload == "" then null else ($upload | tonumber) end),
             download: (if $download == "" then null else ($download | tonumber) end),
             total: (if $total == "" then null else ($total | tonumber) end),
             expire: (if $expire == "" then null else ($expire | tonumber) end),
             title: (if $title == "" then null else $title end)
-        }'
+        } + (if $update_hours == "" then {} else {updateHours: ($update_hours | tonumber)} end)'
 }
 
 # Asks the panel for its headers again and stores the info.
@@ -121,22 +128,72 @@ subscription_refresh_info() {
     return 0
 }
 
+subscription_provider_refresh_due() {
+    local section="$1" hash="$2" body="$3" info hours last now
+    info="$(get_subscription_info_cache_path "$section" "$hash")"
+    hours="$(jq -r '.updateHours' "$info" 2>/dev/null)"
+    case "$hours" in
+    "" | *[!0-9]*) hours=24 ;;
+    *) [ "${#hours}" -le 3 ] && [ "$hours" -ge 1 ] && [ "$hours" -le 720 ] || hours=24 ;;
+    esac
+    last="$(jq -r '.lastSuccess // 0' "${info%.info.json}.refresh.json" 2>/dev/null)"
+    case "$last" in "" | *[!0-9]*) last=0 ;; esac
+    if [ "$last" -eq 0 ]; then
+        last="$(stat -c %Y "$body" 2>/dev/null)" || last=0
+    fi
+    now="$(date +%s)"
+    [ "$last" -le 0 ] || [ "$last" -gt "$now" ] || [ "$((now - last))" -ge "$((hours * 3600))" ]
+}
+
+# Keep local refresh state separate from provider quota metadata.
+subscription_record_refresh() {
+    local section="$1" hash="$2" state="$3" cached="$4" number="$5"
+    local info path tmp previous
+    [ -n "$hash" ] && [ -d "$SUBSCRIPTION_CACHE_FOLDER" ] || return 0
+    info="$(get_subscription_info_cache_path "$section" "$hash")"
+    path="${info%.info.json}.refresh.json"
+    previous="$(jq -r '.lastSuccess // 0' "$path" 2>/dev/null)" || previous=0
+    tmp="$(mktemp "$path.XXXXXX")" || return 0
+    if jq -nc --arg state "$state" --argjson cached "$cached" --argjson number "$number" \
+        --argjson now "$(date +%s)" --argjson previous "$previous" \
+        '{refreshState: $state, usingCache: $cached, feedNumber: $number,
+          lastSuccess: (if $state == "ok" then $now else $previous end)}' > "$tmp"; then
+        mv -f "$tmp" "$path" || rm -f "$tmp"
+    else
+        rm -f "$tmp"
+    fi
+    return 0
+}
+
 # JSON for the dashboard: {"<section>": [{upload, download, total, expire, title}, ...]},
 # one entry per feed of the section. A file that cannot be read is left out; the others stay.
 get_subscription_info() {
-    local file name section next result="{}"
+    local file name section next info refresh result="{}"
 
     [ -d "$SUBSCRIPTION_CACHE_FOLDER" ] || {
         echo "{}"
         return 0
     }
 
-    for file in "$SUBSCRIPTION_CACHE_FOLDER"/*.info.json; do
+    for file in "$SUBSCRIPTION_CACHE_FOLDER"/*.info.json "$SUBSCRIPTION_CACHE_FOLDER"/*.refresh.json; do
         [ -f "$file" ] || continue
         name="${file##*/}"
         section="${name%%.*}"
-        next="$(printf '%s' "$result" | jq -c --arg section "$section" --slurpfile info "$file" \
-            '.[$section] = ((.[$section] // []) + $info)' 2> /dev/null)" || continue
+        case "$file" in
+        *.info.json)
+            info="$file"
+            refresh="${file%.info.json}.refresh.json"
+            ;;
+        *)
+            info="${file%.refresh.json}.info.json"
+            [ ! -f "$info" ] || continue
+            refresh="$file"
+            ;;
+        esac
+        [ -f "$info" ] || info=/dev/null
+        [ -f "$refresh" ] || refresh=/dev/null
+        next="$(printf '%s' "$result" | jq -c --arg section "$section" --slurpfile info "$info" --slurpfile refresh "$refresh" \
+            '.[$section] = ((.[$section] // []) + [($info[0] // {}) + ($refresh[0] // {})])' 2>/dev/null)" || continue
         result="$next"
     done
 

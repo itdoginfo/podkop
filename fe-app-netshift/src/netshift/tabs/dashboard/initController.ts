@@ -229,7 +229,10 @@ async function handleTestSectionLatency(section: NetShift.OutboundGroup) {
     await runWithConcurrency(probe, LATENCY_PROBE_CONCURRENCY, async (code) => {
       // A failed or timed-out probe shows N/A, like sing-box, which drops
       // the server's history on a failed test.
-      const latency = await NetShiftShellMethods.getClashApiProxyLatency(code)
+      const latency = await NetShiftShellMethods.getClashApiProxyLatency(
+        code,
+        section.sectionName,
+      )
         .then((response) => (response.success && response.data?.delay) || 0)
         .catch(() => 0);
 
