@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: NETSHIFT\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 21:38+0300\n"
-"PO-Revision-Date: 2026-11-30 21:38+0300\n"
+"POT-Creation-Date: 2026-11-30 21:39+0300\n"
+"PO-Revision-Date: 2026-11-30 21:39+0300\n"
 "Last-Translator: review\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -250,6 +250,9 @@ msgstr "Проверить"
 
 msgid "Check after boot"
 msgstr "Проверять после загрузки"
+
+msgid "Check IPv4 DNS answers against explicit subnet lists in Proxy and VPN sections. If an address matches, return a FakeIP. Requires sing-box 1.14 or newer."
+msgstr "Проверять IPv4-адреса из DNS-ответа по явно заданным спискам подсетей в секциях Proxy и VPN. При совпадении выдавать FakeIP. Требуется sing-box 1.14 или новее."
 
 msgid "Check on schedule"
 msgstr "Проверять по расписанию"
@@ -781,6 +784,9 @@ msgstr "Не удалось обновить подписки"
 
 msgid "FakeIP (same route as IPv4)"
 msgstr "FakeIP (тот же маршрут, что у IPv4)"
+
+msgid "FakeIP for matching IPv4 subnets"
+msgstr "FakeIP для совпадений по IPv4-подсетям"
 
 msgid "FakeIP: IPv6 goes through sing-box like IPv4, the same way as the section's IPv4 traffic. Real addresses: the domains of this section are answered with their real IPv6 addresses, so their IPv6 traffic goes out directly, outside the tunnel (their IPv4 traffic keeps the section's route). Needs IPv6 enabled in the settings."
 msgstr "FakeIP: IPv6 идёт через sing-box так же, как IPv4 этой секции. Настоящие адреса: на запросы AAAA для доменов секции отвечают их реальные IPv6-адреса, и IPv6-трафик уходит напрямую, мимо туннеля (IPv4-трафик сохраняет маршрут секции). Нужно включённое IPv6 в настройках."

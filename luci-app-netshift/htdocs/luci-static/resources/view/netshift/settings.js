@@ -534,6 +534,18 @@ function createSettingsContent(section) {
 
   o = section.taboption(
     "dns",
+    form.Flag,
+    "fakeip_by_subnet",
+    _("FakeIP for matching IPv4 subnets"),
+    _(
+      "Check IPv4 DNS answers against explicit subnet lists in Proxy and VPN sections. If an address matches, return a FakeIP. Requires sing-box 1.14 or newer.",
+    ),
+  );
+  o.default = "0";
+  o.rmempty = true;
+
+  o = section.taboption(
+    "dns",
     form.ListValue,
     "dns_pool_mode",
     _("Several DNS servers"),

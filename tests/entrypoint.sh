@@ -27604,4 +27604,68 @@ main() {
     summary
 }
 
+test_fakeip_subnets() {
+    header "FakeIP from subnet-only DNS matches"
+    if [ ! -x /usr/local/bin/sing-box-1.14 ] || ! command -v uhttpd >/dev/null 2>&1; then
+        skip "sing-box 1.14 or uhttpd is unavailable"
+        return
+    fi
+    local output
+    if output="$(sh -s -- "$NETSHIFT_SRC" "$NETSHIFT_LIB_DIR" <<'FAKEIP_SUBNETS_LIVE'
+set -eu
+work=$(mktemp -d)
+trap 'kill ${main:-} ${dns:-} ${web:-} 2>/dev/null || :; rm -rf "$work"' EXIT
+sb=/usr/local/bin/sing-box-1.14
+export ENABLE_DEPRECATED_MISSING_DOMAIN_RESOLVER=true
+p="$1/usr/bin/netshift"
+. "$2/constants.sh"
+SERVICE_TAG=__service_tag
+eval "$(awk '/^configure_fakeip_subnets\(\)/{p=1} p{print} p&&/^}/{exit}' "$p")"
+tproxy_route_inbounds() { printf '%s' tproxy-in; }
+cat > "$work/upstream.json" <<'JSON'
+{"inbounds":[{"type":"direct","tag":"dns","listen":"127.0.0.1","listen_port":15543}],
+ "dns":{"rules":[{"domain":["match.example"],"action":"predefined","answer":["match.example. 60 IN A 127.0.0.2"]},
+                 {"domain":["other.example"],"action":"predefined","answer":["other.example. 60 IN A 127.0.0.3"]}]},
+ "route":{"rules":[{"inbound":"dns","action":"hijack-dns"}]}}
+JSON
+"$sb" -c "$work/upstream.json" run > "$work/dns.log" 2>&1 &
+dns=$!
+jq -nc --arg key "$SERVICE_TAG" --arg upstream "$SB_DNS_SERVER_TAG" --arg fake "$SB_FAKEIP_DNS_SERVER_TAG" '
+ {log:{level:"debug"}, dns:{servers:[
+   {type:"udp",tag:$upstream,server:"127.0.0.1",server_port:15543},
+   {type:"fakeip",tag:$fake,inet4_range:"198.18.0.0/15"}
+ ], rules:[], final:$upstream},
+ inbounds:[{type:"direct",tag:"dns-test",listen:"127.0.0.1",listen_port:15544},
+           {type:"mixed",tag:"tproxy-in",listen:"127.0.0.1",listen_port:16881}],
+ outbounds:[{type:"direct",tag:"ordinary"},{type:"direct",tag:"matched"}],
+ route:{final:"ordinary",rule_set:[{type:"inline",tag:"ipv4-only",rules:[{ip_cidr:["127.0.0.2/32"]}]}],
+ rules:[{inbound:"dns-test",action:"hijack-dns"},
+        {inbound:"tproxy-in",rule_set:["ipv4-only"],action:"route",outbound:"matched",($key):"subnet-route"}]}}' > "$work/main.json"
+config=$(cat "$work/main.json")
+FAKEIP_SUBNET_DNS_OFFSET=0
+fakeip_subnet_lists='["ipv4-only"]'
+configure_fakeip_subnets
+printf '%s' "$config" | jq --arg key "$SERVICE_TAG" 'del(.route.rules[][$key])' > "$work/main.json"
+"$sb" -c "$work/main.json" check
+"$sb" -c "$work/main.json" run > "$work/main.log" 2>&1 &
+main=$!
+printf 'routed successfully\n' > "$work/index.html"
+uhttpd -f -p 127.0.0.2:18213 -h "$work" &
+web=$!
+sleep 1
+fake=$(dig @127.0.0.1 -p 15544 match.example A +time=2 +tries=1 +short)
+real=$(dig @127.0.0.1 -p 15544 other.example A +time=2 +tries=1 +short)
+printf 'matching DNS: %s; unmatched DNS: %s\n' "$fake" "$real"
+case "$fake" in 198.18.*|198.19.*) ;; *) cat "$work/"*.log; exit 1 ;; esac
+[ "$real" = 127.0.0.3 ]
+curl -fsS --noproxy '' -x http://127.0.0.1:16881 "http://$fake:18213/" | grep 'routed successfully'
+grep 'outbound/direct\[matched\]' "$work/main.log"
+FAKEIP_SUBNETS_LIVE
+    )"; then
+        pass "A subnet match gets FakeIP and reaches its outbound; other names keep real DNS"
+    else
+        fail "FakeIP subnet DNS and outbound" "$output"
+    fi
+}
+
 main "$@"

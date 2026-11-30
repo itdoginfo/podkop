@@ -6098,7 +6098,7 @@ sing_box_configure_dns() {
     fi
 
     log "Adding DNS Rules"
-    local rewrite_ttl service_domains
+    local rewrite_ttl service_domains fakeip_subnets_enabled
     config_get rewrite_ttl "settings" "dns_rewrite_ttl" "60"
 
     log "Adding DNS-level DoH prevention rules" "debug"
@@ -6123,6 +6123,16 @@ sing_box_configure_dns() {
     # After the FakeIP rule: a domain that is also in a proxy/VPN list stays on its
     # FakeIP path, the DNS sections only take over domains that go out directly.
     config_foreach configure_dns_section_handler "section"
+    # Record the insertion point for response-based FakeIP, before the fallback pool.
+    config_get_bool fakeip_subnets_enabled settings fakeip_by_subnet 0
+    FAKEIP_SUBNET_DNS_OFFSET=""
+    if [ "$fakeip_subnets_enabled" -eq 1 ]; then
+        if is_sing_box_at_least "$SB_DNS_EVALUATE_MIN"; then
+            FAKEIP_SUBNET_DNS_OFFSET="$(printf '%s' "$config" | jq '.dns.rules | length')"
+        else
+            log "FakeIP by subnet requires sing-box $SB_DNS_EVALUATE_MIN or newer" "warn"
+        fi
+    fi
     # Last: the pool rules match every query that no rule above handled.
     sing_box_configure_dns_pool
     # Bootstrap the proxy hostname without using the DNS transport it carries.
@@ -6307,6 +6317,10 @@ patch_section_route_rule_set() {
     local list_type="${3:-domains}"
 
     config=$(sing_box_cm_patch_route_rule "$config" "$route_rule_tag" "rule_set" "$ruleset_tag")
+    if [ "$list_type" = "subnets" ] && [ "${section_fakeip_subnets:-0}" -eq 1 ]; then
+        fakeip_subnet_lists="$(printf '%s' "$fakeip_subnet_lists" |
+            jq -c --arg list "$ruleset_tag" '. + [$list] | unique')"
+    fi
     if [ "$list_type" = "domains" ] && [ -n "${SECTION_RESOLVE_RULE_TAG:-}" ] &&
         ! rule_references_ruleset "route" "$SECTION_RESOLVE_RULE_TAG" "$ruleset_tag"; then
         config=$(sing_box_cm_patch_route_rule "$config" "$SECTION_RESOLVE_RULE_TAG" "rule_set" "$ruleset_tag")
@@ -6943,13 +6957,43 @@ sing_box_configure_route() {
 
     foreach_active_section include_source_ips_in_routing_handler "section"
 
+    local fakeip_subnet_lists='[]'
     foreach_active_section configure_routing_for_section_lists "section"
+    if [ "$fakeip_subnet_lists" != '[]' ]; then
+        configure_fakeip_subnets || log "Could not configure FakeIP by subnet" "warn"
+    fi
 
     prune_dns_section_rules_without_domains
     prune_ipv6_real_dns_rules_without_domains
     prune_section_resolve_rules_without_domains
     prune_fakeip_dns_rule_without_lists
     warn_section_rule_overlaps
+}
+
+# For unmatched incoming domain connections, resolve using the same upstream
+# as the DNS response check, then recheck the existing list rules in order.
+# This preserves block and exclusion priority when an address appears in several lists.
+# The first pass still handles domains and literal IPs with the existing rules.
+configure_fakeip_subnets() {
+    local inbound updated
+    inbound="$(tproxy_route_inbounds)"
+    updated="$(printf '%s' "$config" | jq -ce \
+        --argjson offset "$FAKEIP_SUBNET_DNS_OFFSET" \
+        --argjson lists "$fakeip_subnet_lists" \
+        --arg upstream "$SB_DNS_SERVER_TAG" --arg fake "$SB_FAKEIP_DNS_SERVER_TAG" \
+        --arg key "$SERVICE_TAG" --arg inbound "$inbound" --arg service "$SB_FAKEIP_SERVICE_DNS_RULE_TAG" \
+        --arg response "$SB_FAKEIP_SUBNET_RESPONSE_TAG" '
+        ($inbound | try fromjson catch [$inbound]) as $inbounds
+        | ([.dns.rules[] | select(.[$key] == $service) | .rewrite_ttl][0] // 60) as $ttl
+        | .dns.rules |= (.[:$offset] + [
+            {action: "evaluate", query_type: ["A"], server: $upstream, tag: $response},
+            {action: "route", query_type: ["A"], match_response: $response, rule_set: $lists, server: $fake, rewrite_ttl: $ttl}
+          ] + .[$offset:])
+        | .route.rules |= (. + [
+            {action: "resolve", inbound: $inbounds, domain_regex: [".+"], server: $upstream, strategy: "ipv4_only"}
+          ] + [.[] | select(.rule_set != null and (.action == "route" or .action == "reject")) |
+            del(.[$key])])')" || return 1
+    config="$updated"
 }
 
 # The FakeIP rule of the lists carries "rule_set" only. Without a list (or with an empty one) it has
@@ -7683,13 +7727,17 @@ configure_routing_for_section_lists() {
     config_get section_connection_type "$section" "connection_type"
     config_get_bool resolve_real_ip_for_routing "$section" "resolve_real_ip_for_routing" 0
 
-    local list_source_ips="" scope_resolve_tag=""
+    local list_source_ips="" scope_resolve_tag="" section_fakeip_subnets=0
     case "$section_connection_type" in
     proxy | vpn)
         local global_proxy
         config_get_bool global_proxy "$section" "global_proxy" 0
         if [ "$global_proxy" -eq 0 ]; then
             config_get list_source_ips "$section" "list_source_ips"
+        fi
+        if [ "$global_proxy" -eq 0 ] && [ -z "$list_source_ips" ] &&
+            [ -n "${FAKEIP_SUBNET_DNS_OFFSET:-}" ]; then
+            section_fakeip_subnets=1
         fi
         if [ "$global_proxy" -eq 1 ]; then
             route_rule_tag="$SB_EXCLUSION_RULE_TAG"
