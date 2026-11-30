@@ -331,6 +331,10 @@ function createSectionContent(section) {
       return inner.valid ? true : inner.message;
     }
 
+    if (/^(?:happ:\/\/)?crypt4\/[A-Za-z0-9+/_-]+=*(?:#.*)?$/i.test(value.trim())) {
+      return true;
+    }
+
     const validation = main.validateUrl(value);
 
     if (validation.valid) {

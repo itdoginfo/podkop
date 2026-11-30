@@ -26499,7 +26499,8 @@ test_happ_crypt4() {
         rm -rf "$work"
         return
     fi
-    if ! command -v openssl > /dev/null 2>&1 || ! command -v base64 > /dev/null 2>&1 || ! command -v sha256sum > /dev/null 2>&1; then
+    if ! command -v openssl > /dev/null 2>&1 || ! command -v base64 > /dev/null 2>&1 ||
+        ! command -v sha256sum > /dev/null 2>&1 || ! command -v od > /dev/null 2>&1; then
         fail "OpenWrt smoke image has crypt4 crypto dependencies"
         rm -rf "$work"
         return
@@ -26539,6 +26540,36 @@ test_happ_crypt4() {
         pass "default-salt-is-tried-after-wrong-section-hwid"
     else
         fail "default salt was not tried after an unrelated section HWID"
+    fi
+    # Encrypt a response larger than the old 8193-byte ceiling.
+    awk -v node="$plain" 'BEGIN { for (i = 1; i <= 100; i++) print node i }' > "$work/plain-large"
+    openssl enc -aes-256-cbc -K "$key" -iv "$iv" -in "$work/plain-large" -out "$work/ct"
+    {
+        printf '  HaPP://Crypt4/'
+        cat "$work/iv" "$work/ct" | base64 | tr -d '\n'
+        printf '\r\n'
+    } > "$work/http-body"
+    if [ "$(wc -c < "$work/http-body")" -gt 8193 ] &&
+        [ "$(happ_body_kind "$work/http-body")" = crypt4 ] &&
+        happ_decrypt_crypt4 - "$work/out" wrong-hwid "$work/http-body" &&
+        cmp -s "$work/plain-large" "$work/out"; then
+        pass "large HTTPS body decrypts from a file"
+    else
+        fail "large HTTPS body did not decrypt"
+    fi
+    if (
+        eval "$(awk '/^fetch_subscription_candidate\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "$NETSHIFT_SRC/usr/bin/netshift")"
+        download_subscription() { cp "$work/http-body" "$2"; }
+        normalize_subscription_to_singbox() {
+            cmp -s "$1" "$work/plain-large" || return 1
+            printf '%s\n' '{"outbounds":[{"type":"vless","tag":"test"}]}' > "$2"
+        }
+        fetch_subscription_candidate main https://example.invalid/sub "$work/fetched" '' test 0 &&
+            validate_subscription_file "$work/fetched"
+    ); then
+        pass "downloaded crypt4 response reaches the normal subscription parser"
+    else
+        fail "downloaded crypt4 response did not reach the normal subscription parser"
     fi
     if [ "$(happ_link_kind "happ://crypt5/aaaa")" = "crypt5" ] && [ "$(happ_link_kind "crypt2/aaaa")" = "crypt2" ] && [ "$(happ_link_kind "happ://crypt3/aaaa")" = "crypt3" ]; then
         pass "unsupported-happ-encryption-kinds-are-distinguished"

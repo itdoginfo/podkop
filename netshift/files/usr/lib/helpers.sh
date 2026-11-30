@@ -1558,10 +1558,10 @@ subscription_url_is_http() {
 # of a 16-byte IV plus the ciphertext. crypt5 is RSA plus ChaCha20 and needs
 # Happ's client key table, which this build does not ship.
 happ_link_kind() {
-    local low input
+    local low
 
-    input="${1%%#*}"
-    low=$(printf '%s' "$input" | tr 'A-Z' 'a-z' | tr -d ' \t\r\n')
+    low=$(printf '%.128s' "$1" | tr 'A-Z' 'a-z' | tr -d ' \t\r\n')
+    low="${low%%#*}"
     case "$low" in
     happ://crypt4 | happ://crypt4/ | happ://crypt4/* | crypt4 | crypt4/ | crypt4/*) printf '%s\n' crypt4 ;;
     happ://crypt5 | happ://crypt5/ | happ://crypt5/* | crypt5 | crypt5/ | crypt5/*) printf '%s\n' crypt5 ;;
@@ -1572,17 +1572,23 @@ happ_link_kind() {
     esac
 }
 
-_happ_b64_decode() {
-    local payload rem pad
+# Returns the kind from a bounded prefix without loading the downloaded body.
+happ_body_kind() {
+    happ_link_kind "$(head -c 128 "$1")"
+}
 
-    payload=$(printf '%s' "$1" | tr -d ' \t\r\n' | tr '_-' '/+')
-    rem=$((${#payload} % 4))
+_happ_b64_decode() {
+    local encoded="$1" output="$2" size rem pad
+
+    size=$(wc -c < "$encoded" | tr -d ' ')
+    [ "$size" -gt 0 ] && [ "$size" -le 11184812 ] || return 1
+    rem=$((size % 4))
     [ "$rem" -eq 1 ] && return 1
     pad=""
     [ "$rem" -eq 2 ] && pad="=="
     [ "$rem" -eq 3 ] && pad="="
-    printf '%s' "${payload}${pad}" | base64 -d > "$2" 2> /dev/null || return 1
-    [ -s "$2" ]
+    { cat "$encoded"; printf '%s' "$pad"; } | tr '_-' '/+' | base64 -d > "$output" 2> /dev/null || return 1
+    [ -s "$output" ]
 }
 
 _happ_plaintext_looks_like_subscription() {
@@ -1604,23 +1610,53 @@ _happ_plaintext_looks_like_subscription() {
     return 1
 }
 
-# $1 link or one-line payload, $2 destination file, $3 optional HWID.
+# $1 link (or "-" for a body at $4), $2 destination file, $3 optional HWID.
 # 0 plaintext written, 1 the value is not crypt4, 2 crypt4 that did not open,
-# 3 crypt4 but a required local crypto utility is missing.
+# 3 a required utility or local temporary storage is unavailable.
 happ_decrypt_crypt4() {
-    local kind input payload work raw ivhex key secret ok
+    local kind input work raw ivhex key secret ok
 
-    kind=$(happ_link_kind "$1")
-    [ "$kind" = "crypt4" ] || return 1
+    if [ "$1" = - ]; then
+        input="$4"
+        kind="$(happ_body_kind "$input")"
+    else
+        [ "${#1}" -le 11184940 ] || return 2
+        kind="$(happ_link_kind "$1")"
+    fi
+    [ "$kind" = crypt4 ] || return 1
     command -v openssl > /dev/null 2>&1 || return 3
     command -v base64 > /dev/null 2>&1 || return 3
     command -v sha256sum > /dev/null 2>&1 || return 3
     command -v od > /dev/null 2>&1 || return 3
-    input="${1%%#*}"
-    payload=$(printf '%s' "$input" | sed -e 's/^[Hh][Aa][Pp][Pp]:\/\/[Cc][Rr][Yy][Pp][Tt]4\///' -e 's/^[Cc][Rr][Yy][Pp][Tt]4\///')
-    work=$(mktemp -d "${TMPDIR:-/tmp}/netshift-happ.XXXXXX") || return 2
+    work=$(mktemp -d "${TMPDIR:-/tmp}/netshift-happ.XXXXXX") || return 3
+    if [ "$1" != - ]; then
+        input="$work/link"
+        printf '%s\n' "$1" > "$input" || { rm -rf "$work"; return 3; }
+    fi
+
+    # Only a one-line wrapped payload is accepted; its base64 is kept on disk.
+    # A small allowance above the base64 limit is for the scheme and line ending.
+    if [ "$(wc -c < "$input" | tr -d ' ')" -gt 11184940 ] ||
+        ! awk '
+            NR > 1 { exit 1 }
+            {
+                sub(/#.*/, "")
+                gsub(/[[:space:]]/, "")
+                slash = index($0, "/")
+                if (tolower(substr($0, 1, 7)) == "happ://") {
+                    $0 = substr($0, 8)
+                    slash = index($0, "/")
+                }
+                if (!slash || tolower(substr($0, 1, slash - 1)) != "crypt4") exit 1
+                printf "%s", substr($0, slash + 1)
+            }
+        ' "$input" > "$work/encoded"; then
+        rm -rf "$work"
+        return 2
+    fi
+
     ok=1
-    if _happ_b64_decode "$payload" "$work/raw"; then
+    if _happ_b64_decode "$work/encoded" "$work/raw"; then
         raw=$(wc -c < "$work/raw" | tr -d ' ')
         if [ "$raw" -ge 32 ] && [ "$raw" -le 8388608 ] && [ "$((raw % 16))" -eq 0 ]; then
             dd if="$work/raw" of="$work/iv" bs=16 count=1 2> /dev/null
@@ -1632,8 +1668,7 @@ happ_decrypt_crypt4() {
                 [ "${#key}" -eq 64 ] || continue
                 if openssl enc -d -aes-256-cbc -K "$key" -iv "$ivhex" -in "$work/ct" -out "$work/pt" 2> /dev/null \
                     && _happ_plaintext_looks_like_subscription "$work/pt" "$work/decoded"; then
-                    cat "$work/pt" > "$2"
-                    ok=0
+                    if cat "$work/pt" > "$2"; then ok=0; else ok=3; fi
                     break
                 fi
             done
@@ -1641,6 +1676,7 @@ happ_decrypt_crypt4() {
     fi
     rm -rf "$work"
     [ "$ok" -eq 0 ] && return 0
+    [ "$ok" -eq 3 ] && return 3
     return 2
 }
 

@@ -14,7 +14,7 @@ include $(INCLUDE_DIR)/package.mk
 define Package/netshift
 	SECTION:=net
 	CATEGORY:=Network
-	DEPENDS:=+sing-box +curl +jq +kmod-nft-tproxy +coreutils-base64 +coreutils-od +bind-dig +openssl-util
+	DEPENDS:=+sing-box +curl +jq +kmod-nft-tproxy +coreutils-base64 +coreutils-od +bind-dig
 	CONFLICTS:=https-dns-proxy nextdns luci-app-passwall luci-app-passwall2
 	TITLE:=Domain routing app
 	URL:=https://podkop.net
