@@ -17,28 +17,28 @@
     "call": "✔ Enabled",
     "key": "✔ Enabled",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:565"
+      "src/netshift/tabs/dashboard/initController.ts:568"
     ]
   },
   {
     "call": "✔ Running",
     "key": "✔ Running",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:576"
+      "src/netshift/tabs/dashboard/initController.ts:579"
     ]
   },
   {
     "call": "✘ Disabled",
     "key": "✘ Disabled",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:566"
+      "src/netshift/tabs/dashboard/initController.ts:569"
     ]
   },
   {
     "call": "✘ Stopped",
     "key": "✘ Stopped",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:577"
+      "src/netshift/tabs/dashboard/initController.ts:580"
     ]
   },
   {
@@ -59,7 +59,7 @@
     "call": "A dead server was left",
     "key": "A dead server was left",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:778"
+      "src/netshift/tabs/dashboard/initController.ts:781"
     ]
   },
   {
@@ -73,7 +73,7 @@
     "call": "A newer version is available",
     "key": "A newer version is available",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:710"
+      "src/netshift/tabs/dashboard/initController.ts:713"
     ]
   },
   {
@@ -115,7 +115,7 @@
     "call": "Active Connections",
     "key": "Active Connections",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:527"
+      "src/netshift/tabs/dashboard/initController.ts:530"
     ]
   },
   {
@@ -236,7 +236,7 @@
     "call": "All subscriptions updated",
     "key": "All subscriptions updated",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:326"
+      "src/netshift/tabs/dashboard/initController.ts:329"
     ]
   },
   {
@@ -275,10 +275,17 @@
     ]
   },
   {
+    "call": "Apply lists only to these IPs",
+    "key": "Apply lists only to these IPs",
+    "places": [
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2109"
+    ]
+  },
+  {
     "call": "Ask for a user name and a password. Without a login anyone in your network can use this proxy. If the login is not complete the proxy is not created at all.",
     "key": "Ask for a user name and a password. Without a login anyone in your network can use this proxy. If the login is not complete the proxy is not created at all.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2211"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2239"
     ]
   },
   {
@@ -808,7 +815,7 @@
     "call": "Core switch failed",
     "key": "Core switch failed",
     "places": [
-      "src/netshift/methods/shell/index.ts:323",
+      "src/netshift/methods/shell/index.ts:328",
       "src/netshift/methods/shell/pollSingBoxComponentAction.ts:93"
     ]
   },
@@ -823,7 +830,7 @@
     "call": "Could not duplicate the section: %s",
     "key": "Could not duplicate the section: %s",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2165"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2193"
     ]
   },
   {
@@ -1049,7 +1056,7 @@
     "call": "Disable section",
     "key": "Disable section",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2109"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2137"
     ]
   },
   {
@@ -1273,8 +1280,8 @@
     "call": "Downlink",
     "key": "Downlink",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:461",
-      "src/netshift/tabs/dashboard/initController.ts:495"
+      "src/netshift/tabs/dashboard/initController.ts:464",
+      "src/netshift/tabs/dashboard/initController.ts:498"
     ]
   },
   {
@@ -1353,14 +1360,14 @@
     "call": "Duplicate",
     "key": "Duplicate",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2128"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2156"
     ]
   },
   {
     "call": "Duplicate this section",
     "key": "Duplicate this section",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2123"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2151"
     ]
   },
   {
@@ -1410,7 +1417,7 @@
     "call": "Enable DNS resolve to get real IP when routing",
     "key": "Enable DNS resolve to get real IP when routing",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2268"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2296"
     ]
   },
   {
@@ -1431,7 +1438,7 @@
     "call": "Enable Mixed Proxy",
     "key": "Enable Mixed Proxy",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2178"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2206"
     ]
   },
   {
@@ -1445,7 +1452,7 @@
     "call": "Enable the mixed proxy, allowing this section to route traffic through both HTTP and SOCKS proxies",
     "key": "Enable the mixed proxy, allowing this section to route traffic through both HTTP and SOCKS proxies",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2179"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2207"
     ]
   },
   {
@@ -1473,14 +1480,14 @@
     "call": "Enter a password",
     "key": "Enter a password",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2260"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2288"
     ]
   },
   {
     "call": "Enter a user name",
     "key": "Enter a user name",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2237"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2265"
     ]
   },
   {
@@ -1723,7 +1730,7 @@
     "call": "Failed to clear subscription cache",
     "key": "Failed to clear subscription cache",
     "places": [
-      "src/netshift/methods/shell/index.ts:483",
+      "src/netshift/methods/shell/index.ts:488",
       "src/netshift/tabs/diagnostic/initController.ts:355",
       "src/netshift/tabs/diagnostic/initController.ts:359"
     ]
@@ -1777,16 +1784,16 @@
     "call": "Failed to update subscription",
     "key": "Failed to update subscription",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:307",
-      "src/netshift/tabs/dashboard/initController.ts:313"
+      "src/netshift/tabs/dashboard/initController.ts:310",
+      "src/netshift/tabs/dashboard/initController.ts:316"
     ]
   },
   {
     "call": "Failed to update subscriptions",
     "key": "Failed to update subscriptions",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:334",
-      "src/netshift/tabs/dashboard/initController.ts:340"
+      "src/netshift/tabs/dashboard/initController.ts:337",
+      "src/netshift/tabs/dashboard/initController.ts:343"
     ]
   },
   {
@@ -2691,7 +2698,7 @@
     "call": "Kept in the configuration file as it is typed.",
     "key": "Kept in the configuration file as it is typed.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2248"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2276"
     ]
   },
   {
@@ -2848,7 +2855,14 @@
     "call": "Makes a copy of the section with all its settings under a new name. The copy is switched off and has no Mixed Proxy, so nothing changes until you review and enable it. The copy is saved at once; Save and apply puts it into effect.",
     "key": "Makes a copy of the section with all its settings under a new name. The copy is switched off and has no Mixed Proxy, so nothing changes until you review and enable it. The copy is saved at once; Save and apply puts it into effect.",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2124"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2152"
+    ]
+  },
+  {
+    "call": "Match this section’s domain and subnet lists only for these client IPs or subnets",
+    "key": "Match this section’s domain and subnet lists only for these client IPs or subnets",
+    "places": [
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2110"
     ]
   },
   {
@@ -2869,7 +2883,7 @@
     "call": "Memory Usage",
     "key": "Memory Usage",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:531"
+      "src/netshift/tabs/dashboard/initController.ts:534"
     ]
   },
   {
@@ -2891,21 +2905,21 @@
     "call": "Mixed Proxy password",
     "key": "Mixed Proxy password",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2247"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2275"
     ]
   },
   {
     "call": "Mixed Proxy Port",
     "key": "Mixed Proxy Port",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2192"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2220"
     ]
   },
   {
     "call": "Mixed Proxy user name",
     "key": "Mixed Proxy user name",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2225"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2253"
     ]
   },
   {
@@ -2984,8 +2998,8 @@
     "call": "NetShift",
     "key": "NetShift",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:563",
-      "src/netshift/tabs/dashboard/initController.ts:704"
+      "src/netshift/tabs/dashboard/initController.ts:566",
+      "src/netshift/tabs/dashboard/initController.ts:707"
     ]
   },
   {
@@ -3101,7 +3115,7 @@
     "call": "No spaces or colons in the user name",
     "key": "No spaces or colons in the user name",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2240"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2268"
     ]
   },
   {
@@ -3630,7 +3644,7 @@
     "call": "Require a login for the Mixed Proxy",
     "key": "Require a login for the Mixed Proxy",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2210"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2238"
     ]
   },
   {
@@ -3644,7 +3658,7 @@
     "call": "Resolve real IP for routing",
     "key": "Resolve real IP for routing",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2267"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2295"
     ]
   },
   {
@@ -3999,7 +4013,7 @@
     "call": "Self-update failed",
     "key": "Self-update failed",
     "places": [
-      "src/netshift/methods/shell/index.ts:558"
+      "src/netshift/methods/shell/index.ts:563"
     ]
   },
   {
@@ -4063,7 +4077,7 @@
     "call": "Services info",
     "key": "Services info",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:560"
+      "src/netshift/tabs/dashboard/initController.ts:563"
     ]
   },
   {
@@ -4115,8 +4129,8 @@
     "call": "Sing-box",
     "key": "Sing-box",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:574",
-      "src/netshift/tabs/dashboard/initController.ts:705",
+      "src/netshift/tabs/dashboard/initController.ts:577",
+      "src/netshift/tabs/dashboard/initController.ts:708",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:471"
     ]
   },
@@ -4301,7 +4315,7 @@
     "call": "stopped answering, the automatic choice is on again",
     "key": "stopped answering, the automatic choice is on again",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:783"
+      "src/netshift/tabs/dashboard/initController.ts:786"
     ]
   },
   {
@@ -4358,7 +4372,7 @@
     "call": "Subscription updated",
     "key": "Subscription updated",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:303"
+      "src/netshift/tabs/dashboard/initController.ts:306"
     ]
   },
   {
@@ -4421,7 +4435,7 @@
     "call": "System info",
     "key": "System info",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:524"
+      "src/netshift/tabs/dashboard/initController.ts:527"
     ]
   },
   {
@@ -4668,7 +4682,7 @@
     "call": "The section is completely ignored (routing, lists, subscriptions), but its settings are kept. Clear the checkbox to enable it again",
     "key": "The section is completely ignored (routing, lists, subscriptions), but its settings are kept. Clear the checkbox to enable it again",
     "places": [
-      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2110"
+      "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2138"
     ]
   },
   {
@@ -4875,7 +4889,7 @@
     "call": "Traffic",
     "key": "Traffic",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:458",
+      "src/netshift/tabs/dashboard/initController.ts:461",
       "src/netshift/tabs/dashboard/partials/renderSections.ts:145",
       "src/netshift/tabs/dashboard/partials/renderSections.ts:146",
       "../luci-app-netshift/htdocs/luci-static/resources/view/netshift/connections.js:85",
@@ -4907,7 +4921,7 @@
     "call": "Traffic Total",
     "key": "Traffic Total",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:488"
+      "src/netshift/tabs/dashboard/initController.ts:491"
     ]
   },
   {
@@ -5015,7 +5029,7 @@
     "call": "Update it in the Component Manager tab.",
     "key": "Update it in the Component Manager tab.",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:721"
+      "src/netshift/tabs/dashboard/initController.ts:724"
     ]
   },
   {
@@ -5057,7 +5071,7 @@
     "call": "Updating all subscriptions… this may take a minute",
     "key": "Updating all subscriptions… this may take a minute",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:320"
+      "src/netshift/tabs/dashboard/initController.ts:323"
     ]
   },
   {
@@ -5071,8 +5085,8 @@
     "call": "Uplink",
     "key": "Uplink",
     "places": [
-      "src/netshift/tabs/dashboard/initController.ts:460",
-      "src/netshift/tabs/dashboard/initController.ts:491"
+      "src/netshift/tabs/dashboard/initController.ts:463",
+      "src/netshift/tabs/dashboard/initController.ts:494"
     ]
   },
   {

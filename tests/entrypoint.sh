@@ -25580,7 +25580,12 @@ test_section_own_dns() {
         netshift_ipv6_enabled() { return 0; }
         config_get() { eval "$1=\"\${OD_${2}_${3}:-$4}\""; }
         config_get_bool() { eval "$1=\"\${OD_${2}_${3}:-$4}\""; }
-        config_list_foreach() { local _l _d; eval "_l=\"\${OD_${1}_${2}:-}\""; for _d in $_l; do "$3" "$_d"; done; }
+        config_list_foreach() {
+            local _l _d _callback="$3"
+            eval "_l=\"\${OD_${1}_${2}:-}\""
+            shift 3
+            for _d in $_l; do "$_callback" "$_d" "$@"; done
+        }
         section_is_disabled() { [ "${OD_DISABLED:-}" = "$1" ]; }
         section_has_enabled_lists() { [ "${OD_NOLISTS:-}" != "$1" ]; }
         subscription_outbound_is_unavailable() { [ "${OD_UNAVAILABLE:-}" = "$1" ]; }
@@ -25665,7 +25670,7 @@ test_section_own_dns() {
         # the routing of a section, built by the real configure_routing_for_section_lists with real
         # rule sets for the user lists (prepare_source_ruleset)
         . "$lib/rulesets.sh"
-        for fn in configure_routing_for_section_lists prepare_source_ruleset patch_section_dns_rule_set get_ruleset_tag; do
+        for fn in configure_routing_for_section_lists prepare_source_ruleset patch_section_dns_rule_set get_ruleset_tag include_source_ip_in_routing_handler; do
             eval "$(awk -v f="$fn" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "$bin")"
         done
         TMP_RULESET_FOLDER="$work/rulesets"; mkdir -p "$TMP_RULESET_FOLDER"
@@ -25683,6 +25688,10 @@ test_section_own_dns() {
         OD_vpn1_user_domain_list_type=dynamic; OD_vpn1_user_subnet_list_type=dynamic
         OD_px_user_domain_list_type=dynamic
         echo "resolve-domains-only=$(routing vpn1)"
+        OD_vpn1_list_source_ips="192.168.2.10 fd00:2::/64"
+        routing vpn1 > /dev/null
+        echo "scoped-rules=$(printf '%s' "$config" | jq -c '[.route.rules[] | select(.source_ip_cidr) | [.action, .source_ip_cidr]]')"
+        OD_vpn1_list_source_ips=""
         OD_vpn1_resolve_real_ip_for_routing=1
         echo "resolve-once-with-real-ip=$(routing vpn1)"
         OD_vpn1_resolve_real_ip_for_routing=0
@@ -25777,6 +25786,7 @@ RJ
     _od "an unknown mode is priority, with a warning" "aaaa-bad-mode=[[\"evaluate\",\"dns-own-vpn1-1\",\"vpn1\",[\"AAAA\"],false],[\"respo warned=1"
     _od "real AAAA without own servers still goes to the main DNS" 'aaaa-no-own=[["route","dns-server","vpn1",["AAAA"],false]]'
     _od "the resolve rule stands ahead of the route rule, with the lists patched in once, the first server" 'resolve-order=[["resolve","dns-own-vpn1-1",["vpn1-domains","vpn1-more"]],["route","vpn1-out",["vpn1-domains","vpn1-more"]],["route","direct-out",""]]'
+    _od "Client IPs scope both route and resolve" 'scoped-rules=[["resolve",["192.168.2.10","fd00:2::/64"]],["route",["192.168.2.10","fd00:2::/64"]]]'
     _od "the resolve rule of a VPN section takes its domain lists, not its subnet lists" 'resolve-domains-only=[["dns-own-vpn1-1","vpn1-user-domains-ruleset"]]'
     _od "with resolve_real_ip_for_routing there is still one resolve rule (the section's)" 'resolve-once-with-real-ip=[["dns-own-vpn1-1","vpn1-user-domains-ruleset"]]'
     _od "a proxy section gets no resolve rule (the proxy resolves)" 'resolve-not-for-proxy=[]'

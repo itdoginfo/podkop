@@ -2103,6 +2103,34 @@ function createSectionContent(section) {
   };
 
   o = section.taboption(
+    "routing",
+    form.DynamicList,
+    "list_source_ips",
+    _("Apply lists only to these IPs"),
+    _(
+      "Match this section’s domain and subnet lists only for these client IPs or subnets",
+    ),
+  );
+  o.placeholder = "192.168.1.2 or 192.168.1.0/24";
+  o.rmempty = true;
+  o.depends({ connection_type: "proxy", global_proxy: "0" });
+  o.depends({ connection_type: "vpn", global_proxy: "0" });
+  o.validate = function (section_id, value) {
+    // Optional
+    if (!value || value.length === 0) {
+      return true;
+    }
+
+    const validation = main.validateSubnet(value);
+
+    if (validation.valid) {
+      return true;
+    }
+
+    return validation.message;
+  };
+
+  o = section.taboption(
     "advanced",
     form.Flag,
     "disabled",

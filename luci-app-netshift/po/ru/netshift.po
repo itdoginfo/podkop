@@ -2275,3 +2275,9 @@ msgstr "yandexru45/netshift (разработчик, стабильные рел
 
 msgid "You can select Output Network Interface, by default autodetect"
 msgstr "Вы можете выбрать выходной сетевой интерфейс, по умолчанию он определяется автоматически."
+
+msgid "Apply lists only to these IPs"
+msgstr "Применять списки только к этим IP"
+
+msgid "Match this section’s domain and subnet lists only for these client IPs or subnets"
+msgstr "Применять списки доменов и подсетей секции только к указанным IP-адресам или подсетям клиентов"

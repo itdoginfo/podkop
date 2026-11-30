@@ -3238,3 +3238,9 @@ msgstr ""
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:882
 msgid "You can select Output Network Interface, by default autodetect"
 msgstr ""
+
+msgid "Apply lists only to these IPs"
+msgstr ""
+
+msgid "Match this section’s domain and subnet lists only for these client IPs or subnets"
+msgstr ""

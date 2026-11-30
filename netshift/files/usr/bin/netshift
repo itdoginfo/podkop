@@ -7070,10 +7070,14 @@ configure_routing_for_section_lists() {
     config_get section_connection_type "$section" "connection_type"
     config_get_bool resolve_real_ip_for_routing "$section" "resolve_real_ip_for_routing" 0
 
+    local list_source_ips="" scope_resolve_tag=""
     case "$section_connection_type" in
     proxy | vpn)
         local global_proxy
         config_get_bool global_proxy "$section" "global_proxy" 0
+        if [ "$global_proxy" -eq 0 ]; then
+            config_get list_source_ips "$section" "list_source_ips"
+        fi
         if [ "$global_proxy" -eq 1 ]; then
             route_rule_tag="$SB_EXCLUSION_RULE_TAG"
         else
@@ -7157,8 +7161,16 @@ configure_routing_for_section_lists() {
     if [ "$resolve_real_ip_for_routing" -eq 1 ] && [ "$section_connection_type" != "dns" ] &&
         [ -z "$SECTION_RESOLVE_RULE_TAG" ]; then
         [ -n "$own_dns_tags" ] || own_dns_tags="$SB_DNS_SERVER_TAG"
-        config=$(sing_box_cm_add_resolve_rule "$config" "$route_rule_tag" "$(gen_id)" "${own_dns_tags%% *}")
+        scope_resolve_tag="$(gen_id)"
+        config=$(sing_box_cm_add_resolve_rule "$config" "$route_rule_tag" "$scope_resolve_tag" "${own_dns_tags%% *}")
         log "Added resolve rule for '$section' section" "debug"
+    fi
+    if [ -n "${list_source_ips:-}" ]; then
+        config_list_foreach "$section" "list_source_ips" include_source_ip_in_routing_handler "$route_rule_tag"
+        scope_resolve_tag="${SECTION_RESOLVE_RULE_TAG:-$scope_resolve_tag}"
+        if [ -n "$scope_resolve_tag" ]; then
+            config_list_foreach "$section" "list_source_ips" include_source_ip_in_routing_handler "$scope_resolve_tag"
+        fi
     fi
 }
 
