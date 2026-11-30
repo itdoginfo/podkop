@@ -6447,6 +6447,7 @@ nolog() { :; }
 # Real constant ($SB_SUBSCRIPTION_FASTEST_GROUP_TAG) + cm primitives.
 . "CONSTANTS_PATH"
 . "MANAGER_PATH"
+stable_selection_configure() { :; }
 
 # Pull the shipped helpers VERBATIM out of the live bin so we test shipped code.
 eval "$(awk '/^sing_box_get_unique_outbound_tag\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "BIN_PATH")"
@@ -6529,7 +6530,8 @@ FGEOF
     awk '
         /if \[ "\$group_mode" != "off" \]; then/{p=1}
         p{print}
-        p && /"\$urltest_tag" "true"\)"/{seen_else_end=1; next}
+        p && /# Create urltest \+ selector \(default subscription behaviour\)/{flat=1}
+        flat && /"\$selector_default" "true"\)"$/{seen_else_end=1; next}
         seen_else_end && /^[[:space:]]*fi$/{exit}
     ' "$bin" > "$region"
     # Confirm the region captured BOTH branches: the fastest prepend (grouped),
@@ -6696,6 +6698,7 @@ log() { :; }
 echolog() { :; }
 nolog() { :; }
 is_sing_box_extended() { return 0; }
+stable_selection_configure() { :; }
 
 for fn in sing_box_get_unique_outbound_tag sing_box_build_subscription_feed_groups \
           get_subscription_feed_display_name subscription_merge_feed_outbounds \
@@ -7208,7 +7211,7 @@ FDEOF
     awk '
         /# Create urltest \+ selector \(default subscription behaviour\)/{p=1}
         p{print}
-        p && /"\$selector_tag" "\$selector_outbounds" "\$urltest_tag" "true"\)"/{exit}
+        p && /"\$selector_tag" "\$selector_outbounds" "\$selector_default" "true"\)"/{exit}
     ' "$bin" > "$region"
     if grep -q 'sing_box_build_subscription_feed_groups' "$region" \
         && grep -q 'sing_box_cm_add_selector_outbound' "$region"; then
