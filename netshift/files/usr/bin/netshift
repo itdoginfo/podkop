@@ -838,10 +838,10 @@ wait_for_subscription_connectivity() {
     local section="$1"
     local subscription_url="$2"
     local service_proxy_address="$3"
-    local attempt backup=""s="${4:-12}"
+    local attempts="${4:-12}"
     local wait="${5:-5}"
     local timeout="${6:-5}"
-    local attempt
+    local attempt backup=""
     local SUBSCRIPTION_HWID SUBSCRIPTION_DEVICE_OS SUBSCRIPTION_OS_VERSION SUBSCRIPTION_DEVICE_MODEL SUBSCRIPTION_USER_AGENT
 
     load_subscription_client_identity "$section"
