@@ -45,8 +45,26 @@ stable_selection_rank() {
         end'
 }
 
+# Probe leaf outbounds explicitly. Sing-box versions differ in whether a
+# group delay request returns fresh results or skips recently checked members.
+stable_selection_probe() {
+    local node="$1" url="$2" result_file="$3" encoded body status delay
+    encoded="$(printf '%s' "$node" | jq -sRr @uri)"
+    body="$(curl -Gs -m 6 --header "$PRIORITY_CLASH_AUTH" \
+        --data-urlencode "url=$url" --data-urlencode "timeout=5000" \
+        -w '\n%{http_code}' "$PRIORITY_CLASH_URL/proxies/$encoded/delay" 2>/dev/null)" || return 0
+    status="$(printf '%s\n' "$body" | tail -n 1)"
+    case "$status" in
+    200) delay="$(printf '%s\n' "$body" | sed '$d' | jq -er '.delay | numbers')";;
+    504) delay=0 ;;
+    *) return 0 ;;
+    esac
+    [ -n "$delay" ] || return 0
+    jq -nc --arg node "$node" --argjson delay "$delay" '{($node): $delay}' > "$result_file"
+}
+
 stable_selection_check() {
-    local section="$1" section_tag stable_tag urltest_tag encoded current probes history result pick url timeout tolerance mode
+    local section="$1" section_tag stable_tag urltest_tag encoded current probes history result pick url tolerance mode members round
     config_get_bool mode "$section" "stable_selection" 0
     [ "$mode" -eq 1 ] || return 0
     section_is_disabled "$section" && return 0
@@ -59,19 +77,23 @@ stable_selection_check() {
         select(.proxies[$section].now == $stable) | .proxies[$stable].now | strings' 2>/dev/null)" || return 0
 
     config_get url "$section" "urltest_testing_url" "$LATENCY_TEST_URL_DEFAULT"
-    case "$url" in https://*) ;; *) url="$LATENCY_TEST_URL_DEFAULT" ;; esac
+    case "$url" in http://* | https://*) ;; *) url="$LATENCY_TEST_URL_DEFAULT" ;; esac
     config_get tolerance "$section" "urltest_tolerance" 50
     case "$tolerance" in "" | *[!0-9]*) tolerance=50 ;; esac
-    timeout=5000
-
-    encoded="$(printf '%s' "$urltest_tag" | jq -sRr @uri)"
-    probes="$(curl -fGs -m 6 --header "$PRIORITY_CLASH_AUTH" \
-        --data-urlencode "url=$url" --data-urlencode "timeout=$timeout" \
-        "$PRIORITY_CLASH_URL/group/$encoded/delay" 2>/dev/null)" || return 0
-    # The URLTest's public member tags are the keys in its delay result.
-    probes="$(printf '%s' "$STABLE_SELECTION_PROXIES" | jq -ce --arg tag "$urltest_tag" --argjson result "$probes" '
-        select(($result | type) == "object") |
-        reduce (.proxies[$tag].all // [])[] as $node ({}; .[$node] = ($result[$node] // 0))' 2>/dev/null)" || return 0
+    members="$(printf '%s' "$STABLE_SELECTION_PROXIES" | jq -ce --arg tag "$urltest_tag" '
+        .proxies[$tag].all | select(type == "array" and length >= 2 and length <= 8)' 2>/dev/null)" || return 0
+    round="$(mktemp -d "$STABLE_SELECTION_DIR/probe.XXXXXX")" || return 0
+    printf '%s' "$members" | jq -r '.[]' | (
+        local node i=0
+        while IFS= read -r node; do
+            i=$((i + 1))
+            stable_selection_probe "$node" "$url" "$round/$i.json" &
+        done
+        wait
+    )
+    probes="$(jq -sce --argjson members "$members" 'add | select(length == ($members | length))' "$round"/*.json 2>/dev/null)"
+    rm -rf "$round"
+    [ -n "$probes" ] || return 0
 
     history="$(cat "$STABLE_SELECTION_DIR/$section.json" 2>/dev/null)" || history='{}'
     result="$(stable_selection_rank "$history" "$probes" "$current" "$tolerance")" || return 0
