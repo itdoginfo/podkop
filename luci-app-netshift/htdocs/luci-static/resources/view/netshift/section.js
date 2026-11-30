@@ -367,6 +367,7 @@ function createSectionContent(section) {
   );
   o.depends({ connection_type: "proxy", proxy_config_type: "subscription" });
   o.rawhtml = true;
+  if (!L.hasViewPermission()) o.render = () => E([]);
   o.cfgvalue = function (section_id) {
     const input = E("input", {
       class: "cbi-input-text",
@@ -869,6 +870,7 @@ function createSectionContent(section) {
   );
   o.rawhtml = true;
   o.depends({ connection_type: "proxy", proxy_config_type: "subscription" });
+  if (!L.hasViewPermission()) o.render = () => E([]);
   o.cfgvalue = function (section_id) {
     const widget = this;
     // not cbi-value-description: themes put a help icon in front of every such line
@@ -1404,6 +1406,7 @@ function createSectionContent(section) {
   ["proxy", "vpn", "exclusion"].forEach((type) =>
     o.depends("connection_type", type),
   );
+  if (!L.hasViewPermission()) o.render = () => E([]);
   o.cfgvalue = function (section_id) {
     const widget = this;
     // not cbi-value-description: themes put a help icon in front of every such line

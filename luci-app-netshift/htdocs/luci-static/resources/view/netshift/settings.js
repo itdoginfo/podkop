@@ -11,6 +11,7 @@
 let dnsBenchmarkRunning = false;
 
 function createSettingsContent(section) {
+  const canRunDnsTest = L.hasViewPermission();
   // Group the 28 settings options into 5 native CBI option-group tabs.
   // HARD RULE: once a section has tab(), every option MUST be added via
   // taboption() — any leftover section.option(...) renders nothing.
@@ -482,14 +483,16 @@ function createSettingsContent(section) {
         ]),
       ]),
       // the button is not in the header row: the themes hide that row on a narrow screen
-      E("div", { style: "margin-top:.5em;display:flex;align-items:center;gap:.5em;flex-wrap:wrap" }, [
-        refreshButton,
-        status,
-      ]),
+      canRunDnsTest
+        ? E("div", { style: "margin-top:.5em;display:flex;align-items:center;gap:.5em;flex-wrap:wrap" }, [
+            refreshButton,
+            status,
+          ])
+        : "",
       E("div", { style: "margin-top:.5em;max-width:28em" }, [pickerNode]),
       problem,
     ]);
-    main.onFirstVisible(table, measure);
+    if (canRunDnsTest) main.onFirstVisible(table, measure);
 
     return table;
   };
