@@ -20996,10 +20996,27 @@ test_subscription_info() {
         subscription_record_refresh second bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb failed false 2
         echo "refresh-state=$(get_subscription_info | jq -c '[.main[0] | .total, .refreshState, .usingCache, (.lastSuccess > 0)]')"
         echo "refresh-no-quota=$(get_subscription_info | jq -c '[.second[0] | .feedNumber, .refreshState, .lastSuccess]')"
+        hdr 'HTTP/1.1 302 Redirect\r\nProfile-Update-Interval: 2\r\n\r\nHTTP/2 200\r\nprofile-update-interval: 12\r\n\r\n'
+        echo "provider-hours=$(info | jq -r '.updateHours')"
+        hdr 'HTTP/1.1 302 Redirect\r\nProfile-Update-Interval: 2\r\n\r\nHTTP/2 200\r\nprofile-update-interval: 721\r\n\r\n'
+        echo "invalid-provider-hours=$(info)"
+        printf '{"updateHours":2}\n' > "$f"
+        date() { echo 2000000000; }
+        printf '{"lastSuccess":1999995000}\n' > "${f%.info.json}.refresh.json"
+        subscription_provider_refresh_due main aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa /nonexistent && echo "early=yes" || echo "early=no"
+        printf '{"lastSuccess":1999990000}\n' > "${f%.info.json}.refresh.json"
+        subscription_provider_refresh_due main aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa /nonexistent && echo "due=yes" || echo "due=no"
+        rm -f "$f"
+        subscription_provider_refresh_due main aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa /nonexistent && echo "default-early=yes" || echo "default-early=no"
     )"
 
     _si() { expect_line "$out" "$1" "$2"; }
 
+    _si "the final HTTP response determines the provider interval" 'provider-hours=12'
+    _si "provider interval outside the range is ignored" 'invalid-provider-hours=NONE'
+    _si "a recent feed is skipped" 'early=no'
+    _si "an expired feed is due" 'due=yes'
+    _si "missing provider metadata falls back to 24 hours" 'default-early=no'
     _si "failed refresh keeps the last successful time and quota" 'refresh-state=[3,"unreachable",true,true]'
     _si "refresh status does not require provider headers" 'refresh-no-quota=[2,"failed",0]'
     _si "all four numbers and the title are read" 'full={"upload":1000,"download":2000,"total":10737418240,"expire":1790000000,"title":"My VPN"}'

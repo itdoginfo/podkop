@@ -3256,3 +3256,6 @@ msgstr ""
 
 msgid "Feed %s"
 msgstr ""
+
+msgid "As recommended by the provider (default: 24 hours)"
+msgstr ""

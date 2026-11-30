@@ -645,6 +645,7 @@ function createSectionContent(section) {
   o.value("6h", _("Every 6 hours"));
   o.value("12h", _("Every 12 hours"));
   o.value("1d", _("Every day"));
+  o.value("provider", _("As recommended by the provider (default: 24 hours)"));
   o.default = "1h";
   o.depends({ connection_type: "proxy", proxy_config_type: "subscription" });
 

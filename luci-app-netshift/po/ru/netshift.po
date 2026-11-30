@@ -2293,3 +2293,6 @@ msgstr "Последнее успешное обновление: %s"
 
 msgid "Feed %s"
 msgstr "Источник %s"
+
+msgid "As recommended by the provider (default: 24 hours)"
+msgstr "По рекомендации провайдера (по умолчанию: 24 часа)"

@@ -3115,6 +3115,9 @@ get_subscription_cron_line_for_interval() {
     "12h")
         echo "40 */12 * * * /usr/bin/netshift subscription_update 12h"
         ;;
+    "provider")
+        echo "8,23,38,53 * * * * /usr/bin/netshift subscription_update provider"
+        ;;
     "1d")
         # Optional $2: HH:MM to run at (default SUBSCRIPTION_UPDATE_TIME_DEFAULT).
         # The time is part of the job so it only refreshes the sections at that
@@ -3705,7 +3708,7 @@ subscription_update_unlocked() {
         names_changed=0
         feed_usable_count=0
         feed_failed_count=0
-        local feed_number=0 using_cache refresh_state
+        local feed_number=0 processed_feeds=0 using_cache refresh_state
         while IFS= read -r url || [ -n "$url" ]; do
             [ -n "$url" ] || continue
             feed_number=$((feed_number + 1))
@@ -3717,6 +3720,12 @@ subscription_update_unlocked() {
             urlhash="$(get_subscription_url_hash "$url")"
             subscription_json_path="$(get_subscription_json_path "$section" "$urlhash")"
             subscription_url_cache_path="$(get_subscription_url_cache_path "$section" "$urlhash")"
+            if [ "$target_interval" = provider ] &&
+                ! subscription_provider_refresh_due "$section" "$urlhash" "$subscription_json_path"; then
+                subscription_cache_is_usable "$subscription_json_path" && feed_usable_count=$((feed_usable_count + 1))
+                continue
+            fi
+            processed_feeds=$((processed_feeds + 1))
 
             service_proxy_address="$(get_subscription_download_proxy_address "$section" "runtime" || echo '')"
             if [ -n "$service_proxy_address" ]; then
@@ -3795,6 +3804,7 @@ subscription_update_unlocked() {
             esac
         done < "$urls_tmp"
         rm -f "$urls_tmp"
+        [ "$processed_feeds" -gt 0 ] || return 0
 
         if [ "$section_changed" -eq 1 ]; then
             updated_sections=$((updated_sections + 1))
