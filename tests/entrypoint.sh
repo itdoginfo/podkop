@@ -22213,6 +22213,7 @@ test_telegram_fallback() {
         TG_LOG="$work/log"; : > "$TG_LOG"
         log() { printf '[%s] %s\n' "${2:-info}" "$1" >> "$TG_LOG"; }
         eval "$(awk '/^import_community_service_subnet_list_handler\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "$bin")"
+        eval "$(awk '/^download_with_backup\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "$bin")"
         get_service_proxy_address() { :; }
         TG_DOWNLOAD_RC=1
         download_to_file() { [ "$TG_DOWNLOAD_RC" = 0 ] && printf '10.0.0.0/8\n' > "$2"; return "$TG_DOWNLOAD_RC"; }
