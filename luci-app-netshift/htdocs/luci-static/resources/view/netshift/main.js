@@ -8653,6 +8653,7 @@ var READ_COMMANDS = /* @__PURE__ */ new Set([
   "get_geoip_flags",
   "get_update_notice",
   "get_system_info",
+  "get_lan_info",
   "get_subscription_info",
   "get_pin_guard_events",
   "auto_update_status",

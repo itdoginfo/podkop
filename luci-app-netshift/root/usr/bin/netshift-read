@@ -1,11 +1,11 @@
 #!/bin/sh
 # RPC entry point for read-only LuCI roles. Keep this list in sync with the
-# frontend, and never add commands that can change configuration or services.
+# frontend, and never add commands that can change persistent configuration or control services.
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 unset TMPDIR
 case "${1:-}" in
-get_status | get_sing_box_status | get_core_capabilities | get_geoip_flags | get_update_notice | get_system_info | get_subscription_info | get_pin_guard_events | auto_update_status | check_logs | show_sing_box_config)
+get_status | get_sing_box_status | get_core_capabilities | get_geoip_flags | get_update_notice | get_system_info | get_subscription_info | get_pin_guard_events | auto_update_status | get_lan_info | check_logs | show_sing_box_config)
     [ "$#" -eq 1 ] || exit 1
     ;;
 config_snapshot)

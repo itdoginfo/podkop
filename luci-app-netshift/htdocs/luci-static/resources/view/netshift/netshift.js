@@ -131,20 +131,23 @@ const EntryPoint = {
     // Render Component Manager content
     manager.createManagerContent(managerSection);
 
-    // Diagnostic tab
-    const diagnosticSection = netshiftMap.section(
-      form.TypedSection,
-      "diagnostic",
-      _("Diagnostics"),
-    );
-    diagnosticSection.anonymous = true;
-    diagnosticSection.addremove = false;
-    diagnosticSection.cfgsections = function () {
-      return ["diagnostic"];
-    };
+    // Diagnostics can issue network requests from the router.
+    if (L.hasViewPermission()) {
+      // Diagnostic tab
+      const diagnosticSection = netshiftMap.section(
+        form.TypedSection,
+        "diagnostic",
+        _("Diagnostics"),
+      );
+      diagnosticSection.anonymous = true;
+      diagnosticSection.addremove = false;
+      diagnosticSection.cfgsections = function () {
+        return ["diagnostic"];
+      };
 
-    // Render diagnostic content
-    diagnostic.createDiagnosticContent(diagnosticSection);
+      // Render diagnostic content
+      diagnostic.createDiagnosticContent(diagnosticSection);
+    }
 
     // Inject core service
     main.coreService();
