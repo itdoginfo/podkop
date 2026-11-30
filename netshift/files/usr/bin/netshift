@@ -1983,7 +1983,8 @@ monitor_sing_box() {
             # restart of the service: the configuration is read anew before every look.
             config_load "$NETSHIFT_CONFIG"
             # Games open and close UPnP ports on their own.
-            nft_sync_dnat_sets
+            config_get_bool dnat_bypass settings dnat_bypass 0
+            [ "$dnat_bypass" -eq 0 ] || nft_sync_dnat_sets
             if [ $((now - priority_last)) -ge "$(priority_check_interval)" ]; then
                 priority_last="$now"
                 priority_check_sections
@@ -2665,40 +2666,45 @@ create_nft_rules() {
     nft add chain inet "$NFT_TABLE_NAME" proxy '{ type filter hook prerouting priority -100; policy accept; }'
 
     nft add rule inet "$NFT_TABLE_NAME" mangle ct status dnat return
-    # Sessions that a LAN host opens itself from a forwarded (port forward or UPnP) port.
-    # Only that source port is returned, and only on a LAN interface. FakeIP and, when
-    # block_doh is on, the DoH resolvers stay marked: an unmarked packet to a FakeIP
-    # address is lost. A fully_routed device is not pulled out of the tunnel — its other
-    # flows are still marked by source; this port has to stay direct or the peer that
-    # connected to the WAN address cannot match the reply.
-    log "Forwarded-port sessions stay direct (port forward, UPnP)"
-    if nft_create_dnat_sets "$NFT_TABLE_NAME"; then
-    local dnat_block_doh dnat_doh4=""
-    # Gather the stronger whole-device routes without inserting their mark rules;
-    # the port bypass below excludes these sources as nft_add_port_rules does.
-    NFT_FULLY_ROUTED_V4=""
-    NFT_FULLY_ROUTED_V6=""
-    NFT_FULLY_ROUTED_COLLECT_ONLY=1
-    foreach_active_section _nft_mark_fully_routed_ips_for_section "section"
-    NFT_FULLY_ROUTED_COLLECT_ONLY=0
-    config_get_bool dnat_block_doh "settings" "block_doh" 0
-    if [ "$dnat_block_doh" -eq 1 ]; then
-        # shellcheck disable=SC2086
-        dnat_doh4="$(echo $DOH_BLOCK_IPV4_CIDRS | tr ' ' ',' | sed 's/,/, /g')"
-    fi
-    set -- iifname "@$NFT_INTERFACE_SET_NAME" ip saddr . tcp sport "@$NFT_DNAT_TCP_SET_NAME" \
-        ip daddr != "$SB_FAKEIP_INET4_RANGE"
-    [ -z "$NFT_FULLY_ROUTED_V4" ] || set -- "$@" ip saddr != "{ $NFT_FULLY_ROUTED_V4 }"
-    [ -z "$dnat_doh4" ] || set -- "$@" ip daddr != "{ $dnat_doh4 }"
-    nft add rule inet "$NFT_TABLE_NAME" mangle "$@" counter return
-    set -- iifname "@$NFT_INTERFACE_SET_NAME" ip saddr . udp sport "@$NFT_DNAT_UDP_SET_NAME" \
-        ip daddr != "$SB_FAKEIP_INET4_RANGE"
-    [ -z "$NFT_FULLY_ROUTED_V4" ] || set -- "$@" ip saddr != "{ $NFT_FULLY_ROUTED_V4 }"
-    [ -z "$dnat_doh4" ] || set -- "$@" ip daddr != "{ $dnat_doh4 }"
-    nft add rule inet "$NFT_TABLE_NAME" mangle "$@" counter return
-    nft_sync_dnat_sets force || log "Could not fill forwarded-port sets" "error"
-    else
-        log "Forwarded-port sets were not created; those sessions stay proxied" "error"
+    # Allow explicitly opted-in LAN source address/port pairs to stay direct.
+    # Fully routed devices, FakeIP and blocked DoH destinations retain priority.
+    local dnat_bypass dnat_block_doh dnat_doh4="" dnat_rc=0
+    config_get_bool dnat_bypass settings dnat_bypass 0
+    if [ "$dnat_bypass" -eq 1 ]; then
+        if nft_create_dnat_sets "$NFT_TABLE_NAME"; then
+            NFT_FULLY_ROUTED_COLLECT_ONLY=1
+            NFT_FULLY_ROUTED_V4=""
+            NFT_FULLY_ROUTED_V6=""
+            foreach_active_section _nft_mark_fully_routed_ips_for_section section
+            config_get_bool dnat_block_doh settings block_doh 0
+            if [ "$dnat_block_doh" -eq 1 ]; then
+                # shellcheck disable=SC2086
+                dnat_doh4="$(echo $DOH_BLOCK_IPV4_CIDRS | tr ' ' ',' | sed 's/,/, /g')"
+            fi
+            local proto dnat_set
+            for proto in tcp udp; do
+                case "$proto" in
+                    tcp) dnat_set="$NFT_DNAT_TCP_SET_NAME" ;;
+                    udp) dnat_set="$NFT_DNAT_UDP_SET_NAME" ;;
+                esac
+                set -- iifname "@$NFT_INTERFACE_SET_NAME" ip saddr . "$proto" sport "@$dnat_set" \
+                    ip daddr != "$SB_FAKEIP_INET4_RANGE"
+                [ -z "$NFT_FULLY_ROUTED_V4" ] || set -- "$@" ip saddr != "{ $NFT_FULLY_ROUTED_V4 }"
+                [ -z "$dnat_doh4" ] || set -- "$@" ip daddr != "{ $dnat_doh4 }"
+                nft add rule inet "$NFT_TABLE_NAME" mangle "$@" counter return || dnat_rc=1
+            done
+            # Later port rules must see the regular whole-device routing state.
+            NFT_FULLY_ROUTED_COLLECT_ONLY=0
+            NFT_FULLY_ROUTED_V4=""
+            NFT_FULLY_ROUTED_V6=""
+            if [ "$dnat_rc" -ne 0 ] || ! nft_sync_dnat_sets force; then
+                log "Could not enable forwarded-port bypass" "error"
+            else
+                log "Forwarded-port bypass enabled: matching LAN source ports can use the WAN directly" "warn"
+            fi
+        else
+            log "Forwarded-port sets were not created; those sessions stay proxied" "error"
+        fi
     fi
     # A packet to an address of the router itself (its external IP or DDNS name, reached from the
     # LAN) is not for the tunnel: with a global proxy, or a device that is fully routed, it would

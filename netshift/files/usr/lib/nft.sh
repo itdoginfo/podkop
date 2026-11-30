@@ -226,7 +226,7 @@ nft_dnat_pairs() {
             key = substr($0, 1, eq - 1)
             val = substr($0, eq + 1)
             gsub(/\047/, "", val)
-            n = split(key, key_parts, ".")
+            n = split(key, key_parts, "[.]")
             if (n == 2 && val == "redirect") { order[++count] = key_parts[2]; next }
             if (n == 3) opt[key_parts[2], key_parts[3]] = val
         }
@@ -351,11 +351,11 @@ nft_sync_dnat_sets() {
     local pairs sum proto addr port
     local tcpf udpf script warnf
 
-    nft list set inet "$NFT_TABLE_NAME" "$NFT_DNAT_TCP_SET_NAME" > /dev/null 2>&1 || {
+    nft -t list set inet "$NFT_TABLE_NAME" "$NFT_DNAT_TCP_SET_NAME" > /dev/null 2>&1 || {
         log "Forwarded-port TCP set is missing" "error"
         return 1
     }
-    nft list set inet "$NFT_TABLE_NAME" "$NFT_DNAT_UDP_SET_NAME" > /dev/null 2>&1 || {
+    nft -t list set inet "$NFT_TABLE_NAME" "$NFT_DNAT_UDP_SET_NAME" > /dev/null 2>&1 || {
         log "Forwarded-port UDP set is missing" "error"
         return 1
     }
@@ -399,9 +399,9 @@ $pairs
 EOF
     _nft_dnat_script_adds "$script" "$NFT_TABLE_NAME" "$NFT_DNAT_TCP_SET_NAME" "$tcpf"
     _nft_dnat_script_adds "$script" "$NFT_TABLE_NAME" "$NFT_DNAT_UDP_SET_NAME" "$udpf"
-    if nft list table inet "$NFT_GUARD_TABLE_NAME" >/dev/null 2>&1 &&
-        nft list set inet "$NFT_GUARD_TABLE_NAME" "$NFT_GUARD_DNAT_TCP_SET_NAME" >/dev/null 2>&1 &&
-        nft list set inet "$NFT_GUARD_TABLE_NAME" "$NFT_GUARD_DNAT_UDP_SET_NAME" >/dev/null 2>&1; then
+    if nft -t list table inet "$NFT_GUARD_TABLE_NAME" >/dev/null 2>&1 &&
+        nft -t list set inet "$NFT_GUARD_TABLE_NAME" "$NFT_GUARD_DNAT_TCP_SET_NAME" >/dev/null 2>&1 &&
+        nft -t list set inet "$NFT_GUARD_TABLE_NAME" "$NFT_GUARD_DNAT_UDP_SET_NAME" >/dev/null 2>&1; then
         _nft_dnat_script_adds "$script" "$NFT_GUARD_TABLE_NAME" "$NFT_GUARD_DNAT_TCP_SET_NAME" "$tcpf"
         _nft_dnat_script_adds "$script" "$NFT_GUARD_TABLE_NAME" "$NFT_GUARD_DNAT_UDP_SET_NAME" "$udpf"
     fi
@@ -411,5 +411,7 @@ EOF
         return 1
     fi
     rm -f "$tcpf" "$udpf" "$script"
-    [ -z "$sum" ] || printf '%s' "$sum" > "$NFT_DNAT_SUM_FILE"
+    if [ -n "$sum" ] && ! printf '%s' "$sum" > "$NFT_DNAT_SUM_FILE"; then
+        log "Could not save forwarded-port input fingerprint" "error"
+    fi
 }

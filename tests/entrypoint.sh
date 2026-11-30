@@ -1355,6 +1355,7 @@ config_get() {
 config_get_bool() {
     eval "$1=\"\${4:-0}\""
     case "$3" in
+    dnat_bypass) eval "$1=\"${SCN_DNAT_BYPASS:-0}\"" ;;
     block_leaks) eval "$1=\"${SCN_BLOCKLEAKS:-1}\"" ;;
     block_doh) eval "$1=\"${SCN_BLOCKDOH:-0}\"" ;;
     exclude_ntp) eval "$1=\"${SCN_NTP:-0}\"" ;;
@@ -1363,6 +1364,7 @@ config_get_bool() {
     esac
     return 0
 }
+nft_dnat_pairs() { printf '%s\n' 'tcp 192.168.50.7 27016' 'udp 192.168.50.8 27016'; }
 dnsmasq_is_configured_for_netshift() { return 1; }
 uci_get() { [ "$3" = "netshift_dnsmasq_backup" ] && printf '1'; }
 
@@ -1463,6 +1465,19 @@ BLEOF
     _bl_line() { printf '%s\n' "$1" | grep -nE -- "$2" | head -n 1 | cut -d: -f1; }
 
     # ── option ON: the real start sequence ───────────────────────────
+    local td="bl_dnat_main_$$" gd="bl_dnat_guard_$$" dnat_guard
+    dnat_guard="$(SCN_TABLE="$td" SCN_GUARD="$gd" SCN_DNAT_BYPASS=1 \
+        SCN_GLOBALPROXY=main SCN_FULLROUTED=192.168.50.7 sh "$drv" 2>&1)"
+    nft delete table inet "$td" 2>/dev/null || true
+    nft delete table inet "$gd" 2>/dev/null || true
+    if printf '%s\n' "$dnat_guard" | grep -q '^apply-rc=0$' &&
+        printf '%s\n' "$dnat_guard" | grep -qF "tcp sport @$NFT_GUARD_DNAT_TCP_SET_NAME ip saddr != @$NFT_GUARD_SOURCE_SET_NAME" &&
+        printf '%s\n' "$dnat_guard" | grep -qF "udp sport @$NFT_GUARD_DNAT_UDP_SET_NAME ip saddr != @$NFT_GUARD_SOURCE_SET_NAME"; then
+        pass "blockleaks: DNAT bypass excludes fully routed sources even with global proxy"
+    else
+        fail "blockleaks: DNAT bypass must exclude fully routed sources with global proxy" "$dnat_guard"
+    fi
+
     local t1="bl_main_$$" g1="bl_guard_$$" out1 gdump fwd outc
     out1="$(SCN_TABLE="$t1" SCN_GUARD="$g1" SCN_BLOCKLEAKS=1 SCN_IPV6=0 SCN_LIFECYCLE=1 \
         SCN_GLOBALPROXY="" SCN_FULLROUTED="192.168.50.7" sh "$drv" 2>&1)"
@@ -26594,7 +26609,7 @@ DRVEOF
     local bin="${NETSHIFT_SRC}/usr/bin/netshift"
     local mon
     mon="$(awk -v f="monitor_sing_box" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "$bin")"
-    if printf '%s\n' "$mon" | grep -qE '^[[:space:]]*nft_sync_dnat_sets$'; then
+    if printf '%s\n' "$mon" | grep -qF '|| nft_sync_dnat_sets'; then
         pass "monitor-refreshes-forwarded-ports"
     else
         fail "monitor_sing_box does not call nft_sync_dnat_sets"
@@ -26608,18 +26623,30 @@ BIN="BIN_PATH_PLACEHOLDER"
 . "$LIB/constants.sh"
 # shellcheck disable=SC1090
 . "$LIB/nft.sh"
+# shellcheck disable=SC1090
+. "$LIB/helpers.sh"
 NFT_TABLE_NAME="$SCN_TABLE"
 log() { :; }
 nolog() { :; }
 echolog() { :; }
 netshift_ipv6_enabled() { return 1; }
-get_global_proxy_section() { :; }
-config_get() { eval "$1=\"\${4:-}\""; }
+get_global_proxy_section() { printf '%s' "${SCN_GLOBALPROXY:-}"; }
+config_get() {
+    eval "$1=\"${4:-}\""
+    case "$3" in
+        connection_type) eval "$1=proxy" ;;
+        fully_routed_ips) eval "$1=\"${SCN_FULLROUTED:-}\"" ;;
+        direct_tcp_ports) eval "$1=\"${SCN_DIRECT_TCP:-}\"" ;;
+    esac
+}
 config_get_bool() {
     eval "$1=\"\${4:-0}\""
-    [ "$3" = "block_doh" ] && eval "$1=\"${SCN_BLOCKDOH:-0}\""
+    case "$3" in
+        block_doh) eval "$1=\"${SCN_BLOCKDOH:-0}\"" ;;
+        dnat_bypass) eval "$1=\"${SCN_DNAT_BYPASS:-1}\"" ;;
+    esac
 }
-config_foreach() { :; }
+config_foreach() { [ -z "${SCN_FULLROUTED:-}" ] || "$1" main "${3:-}"; }
 config_list_foreach() { :; }
 section_is_disabled() { return 1; }
 nft_bypass_requested() { return 1; }
@@ -26662,6 +26689,23 @@ WIREOF
     *"1.1.1.1"*) pass "forwarded-port-return-keeps-doh" ;;
     *) fail "block_doh does not exclude DoH resolvers from the forwarded-port return" "$rule" ;;
     esac
+    chain="$(SCN_TABLE="dnatwireoff$$" SCN_DNAT_BYPASS=0 sh "$wired" 2>/dev/null || true)"
+    nft delete table inet "dnatwireoff$$" 2>/dev/null || true
+    if [ -n "$chain" ] && ! printf '%s\n' "$chain" | grep -q "@${NFT_DNAT_TCP_SET_NAME}"; then
+        pass "forwarded-port bypass is disabled by default"
+    else
+        fail "forwarded-port bypass must be opt-in"
+    fi
+    chain="$(SCN_TABLE="dnatwiregp$$" SCN_GLOBALPROXY=main SCN_FULLROUTED=192.168.1.0/24 \
+        SCN_DIRECT_TCP=22 sh "$wired" 2>/dev/null || true)"
+    nft delete table inet "dnatwiregp$$" 2>/dev/null || true
+    rule="$(printf '%s\n' "$chain" | grep 'tcp dport 22' | head -1)"
+    if [ -n "$rule" ] && ! printf '%s\n' "$rule" | grep -q 'saddr !=' &&
+        printf '%s\n' "$chain" | grep -F "@$NFT_DNAT_TCP_SET_NAME" | grep -q 'saddr != 192.168.1.0/24'; then
+        pass "whole-device exclusions apply to DNAT but do not change global direct ports"
+    else
+        fail "DNAT must not change direct ports in global proxy" "$chain"
+    fi
     rm -f "$wired"
     rm -rf "$work"
 }

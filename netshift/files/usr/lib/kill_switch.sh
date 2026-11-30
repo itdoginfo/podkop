@@ -36,10 +36,8 @@
 # packet that NetShift sends directly on purpose would be dropped for good, not
 # just during a restart.
 #
-# Not mirrored: the forwarded-port return (LAN address . forwarded sport, except
-# FakeIP and DoH). During a restart a flow from that port toward a proxied
-# network or a FakeIP address is still dropped. That is the same window as
-# before the return existed; extending the guard to those pairs is separate.
+# When settings.dnat_bypass is on, the forwarded-port return is mirrored in the
+# guard. FakeIP, blocked DoH and fully routed sources are excluded in both.
 #
 # The rebuild swaps the table structure in ONE nft transaction and then loads
 # the subnets in chunks (a single transaction with tens of thousands of elements
@@ -351,7 +349,7 @@ kill_switch_apply() {
 
     local tmp data_sub4 data_sub6 data_byp4 data_byp6 data_src4 data_src6
     local data_bsrc4 data_bsrc6 data_lan data_dnat_tcp data_dnat_udp program
-    local v6=0 mark_all=0 block_doh=0 exclude_ntp=0 rc=0 dnat_doh4="" dnat_source_exclusion=""
+    local v6=0 mark_all=0 block_doh=0 exclude_ntp=0 rc=0 dnat_doh4="" dnat_bypass=0
     local interface source_network_interfaces lan="iifname @$NFT_GUARD_INTERFACE_SET_NAME "
 
     # A private scratch directory per call: a start and a monitor recovery may
@@ -399,15 +397,18 @@ kill_switch_apply() {
     kill_switch_collect_bypass_sources "$data_bsrc4" "$data_bsrc6"
     : > "$data_dnat_tcp"
     : > "$data_dnat_udp"
-    while read -r proto addr port; do
-        [ -n "$port" ] || continue
-        case "$proto" in
-        tcp) printf '%s . %s\n' "$addr" "$port" >> "$data_dnat_tcp" ;;
-        udp) printf '%s . %s\n' "$addr" "$port" >> "$data_dnat_udp" ;;
-        esac
-    done <<EOF
+    config_get_bool dnat_bypass settings dnat_bypass 0
+    if [ "$dnat_bypass" -eq 1 ]; then
+        while read -r proto addr port; do
+            [ -n "$port" ] || continue
+            case "$proto" in
+            tcp) printf '%s . %s\n' "$addr" "$port" >> "$data_dnat_tcp" ;;
+            udp) printf '%s . %s\n' "$addr" "$port" >> "$data_dnat_udp" ;;
+            esac
+        done <<EOF
 $(nft_dnat_pairs 2>/dev/null | awk '!seen[$0]++')
 EOF
+    fi
 
     : > "$data_lan"
     config_get source_network_interfaces "settings" "source_network_interfaces" "br-lan"
@@ -467,10 +468,10 @@ EOF
         echo "        meta mark & $NFT_FAKEIP_MARK == $NFT_FAKEIP_MARK accept"
         # Not marked by design (mangle returns these first) — never dropped.
         echo "        ct status dnat accept"
-        dnat_source_exclusion=""
-        [ "$mark_all" -eq 1 ] || dnat_source_exclusion="ip saddr != @$NFT_GUARD_SOURCE_SET_NAME"
-        echo "        ${lan}ip saddr . tcp sport @$NFT_GUARD_DNAT_TCP_SET_NAME $dnat_source_exclusion ip daddr != $SB_FAKEIP_INET4_RANGE ${dnat_doh4:+ip daddr != $dnat_doh4 }accept"
-        echo "        ${lan}ip saddr . udp sport @$NFT_GUARD_DNAT_UDP_SET_NAME $dnat_source_exclusion ip daddr != $SB_FAKEIP_INET4_RANGE ${dnat_doh4:+ip daddr != $dnat_doh4 }accept"
+        if [ "$dnat_bypass" -eq 1 ]; then
+            echo "        ${lan}ip saddr . tcp sport @$NFT_GUARD_DNAT_TCP_SET_NAME ip saddr != @$NFT_GUARD_SOURCE_SET_NAME ip daddr != $SB_FAKEIP_INET4_RANGE ${dnat_doh4:+ip daddr != $dnat_doh4 }accept"
+            echo "        ${lan}ip saddr . udp sport @$NFT_GUARD_DNAT_UDP_SET_NAME ip saddr != @$NFT_GUARD_SOURCE_SET_NAME ip daddr != $SB_FAKEIP_INET4_RANGE ${dnat_doh4:+ip daddr != $dnat_doh4 }accept"
+        fi
         [ "$exclude_ntp" -eq 1 ] && echo "        udp dport 123 accept"
         _kill_switch_emit_unmarked_accepts "$lan" "$v6"
         echo "        ${lan}ip saddr @$NFT_GUARD_BYPASS_SOURCE_SET_NAME ip daddr != $SB_FAKEIP_INET4_RANGE accept"
