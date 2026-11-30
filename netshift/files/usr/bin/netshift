@@ -2129,6 +2129,9 @@ monitor_sing_box() {
             # The options the checks use (interval, priority mode, pin guard) apply without a
             # restart of the service: the configuration is read anew before every look.
             config_load "$NETSHIFT_CONFIG"
+            # Games open and close UPnP ports on their own.
+            config_get_bool dnat_bypass settings dnat_bypass 0
+            [ "$dnat_bypass" -eq 0 ] || nft_sync_dnat_sets
             if [ $((now - priority_last)) -ge "$(priority_check_interval)" ]; then
                 priority_last="$now"
                 priority_check_sections
@@ -2567,13 +2570,15 @@ _nft_mark_fully_routed_ip_handler() {
     case "$ip" in
     *:*)
         if netshift_ipv6_enabled; then
-            nft add rule inet "$NFT_TABLE_NAME" mangle iifname "@$NFT_INTERFACE_SET_NAME" ip6 saddr "$ip" meta mark set "$NFT_FAKEIP_MARK" counter
             NFT_FULLY_ROUTED_V6="${NFT_FULLY_ROUTED_V6:+$NFT_FULLY_ROUTED_V6, }$ip"
+            [ "${NFT_FULLY_ROUTED_COLLECT_ONLY:-0}" = 1 ] && return 0
+            nft add rule inet "$NFT_TABLE_NAME" mangle iifname "@$NFT_INTERFACE_SET_NAME" ip6 saddr "$ip" meta mark set "$NFT_FAKEIP_MARK" counter
         fi
         ;;
     *)
-        nft add rule inet "$NFT_TABLE_NAME" mangle iifname "@$NFT_INTERFACE_SET_NAME" ip saddr "$ip" meta mark set "$NFT_FAKEIP_MARK" counter
         NFT_FULLY_ROUTED_V4="${NFT_FULLY_ROUTED_V4:+$NFT_FULLY_ROUTED_V4, }$ip"
+        [ "${NFT_FULLY_ROUTED_COLLECT_ONLY:-0}" = 1 ] && return 0
+        nft add rule inet "$NFT_TABLE_NAME" mangle iifname "@$NFT_INTERFACE_SET_NAME" ip saddr "$ip" meta mark set "$NFT_FAKEIP_MARK" counter
         ;;
     esac
 }
@@ -2808,6 +2813,46 @@ create_nft_rules() {
     nft add chain inet "$NFT_TABLE_NAME" proxy '{ type filter hook prerouting priority -100; policy accept; }'
 
     nft add rule inet "$NFT_TABLE_NAME" mangle ct status dnat return
+    # Allow explicitly opted-in LAN source address/port pairs to stay direct.
+    # Fully routed devices, FakeIP and blocked DoH destinations retain priority.
+    local dnat_bypass dnat_block_doh dnat_doh4="" dnat_rc=0
+    config_get_bool dnat_bypass settings dnat_bypass 0
+    if [ "$dnat_bypass" -eq 1 ]; then
+        if nft_create_dnat_sets "$NFT_TABLE_NAME"; then
+            NFT_FULLY_ROUTED_COLLECT_ONLY=1
+            NFT_FULLY_ROUTED_V4=""
+            NFT_FULLY_ROUTED_V6=""
+            foreach_active_section _nft_mark_fully_routed_ips_for_section section
+            config_get_bool dnat_block_doh settings block_doh 0
+            if [ "$dnat_block_doh" -eq 1 ]; then
+                # shellcheck disable=SC2086
+                dnat_doh4="$(echo $DOH_BLOCK_IPV4_CIDRS | tr ' ' ',' | sed 's/,/, /g')"
+            fi
+            local proto dnat_set
+            for proto in tcp udp; do
+                case "$proto" in
+                    tcp) dnat_set="$NFT_DNAT_TCP_SET_NAME" ;;
+                    udp) dnat_set="$NFT_DNAT_UDP_SET_NAME" ;;
+                esac
+                set -- iifname "@$NFT_INTERFACE_SET_NAME" ip saddr . "$proto" sport "@$dnat_set" \
+                    ip daddr != "$SB_FAKEIP_INET4_RANGE"
+                [ -z "$NFT_FULLY_ROUTED_V4" ] || set -- "$@" ip saddr != "{ $NFT_FULLY_ROUTED_V4 }"
+                [ -z "$dnat_doh4" ] || set -- "$@" ip daddr != "{ $dnat_doh4 }"
+                nft add rule inet "$NFT_TABLE_NAME" mangle "$@" counter return || dnat_rc=1
+            done
+            # Later port rules must see the regular whole-device routing state.
+            NFT_FULLY_ROUTED_COLLECT_ONLY=0
+            NFT_FULLY_ROUTED_V4=""
+            NFT_FULLY_ROUTED_V6=""
+            if [ "$dnat_rc" -ne 0 ] || ! nft_sync_dnat_sets force; then
+                log "Could not enable forwarded-port bypass" "error"
+            else
+                log "Forwarded-port bypass enabled: matching LAN source ports can use the WAN directly" "warn"
+            fi
+        else
+            log "Forwarded-port sets were not created; those sessions stay proxied" "error"
+        fi
+    fi
     # A packet to an address of the router itself (its external IP or DDNS name, reached from the
     # LAN) is not for the tunnel: with a global proxy, or a device that is fully routed, it would
     # be marked, taken by tproxy and lost, and a server on the router (VPN, web interface) would

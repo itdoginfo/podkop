@@ -27106,4 +27106,405 @@ test_readonly_acl() {
     rm -rf "$work"
 }
 
+test_dnat_bypass_sets() {
+    header "Forwarded ports (firewall redirects, UPnP leases) are never marked for the tunnel"
+
+    if ! command -v nft > /dev/null 2>&1 || ! command -v uci > /dev/null 2>&1; then
+        skip "nft or uci not available"
+        return
+    fi
+    local work="/tmp/netshift-dnat-$$" out
+    mkdir -p "$work/uci"
+    cat > "$work/uci/firewall" << 'FWEOF'
+config redirect
+	option name 'steam'
+	option target 'DNAT'
+	option src 'wan'
+	option proto 'tcp udp'
+	option src_dport '27015'
+	option dest_ip '192.168.1.50'
+	option dest_port '27016'
+
+config redirect
+	option name 'range'
+	option src 'wan'
+	option proto 'udp'
+	option src_dport '5000-5002'
+	option dest_ip '192.168.1.60'
+
+config redirect
+	option name 'snat'
+	option target 'SNAT'
+	option proto 'tcp'
+	option src_dport '1111'
+	option dest_ip '192.168.1.90'
+
+config redirect
+	option name 'off'
+	option enabled '0'
+	option proto 'tcp'
+	option src_dport '2222'
+	option dest_ip '192.168.1.91'
+
+config redirect
+	option name 'off-word'
+	option enabled 'no'
+	option proto 'tcp'
+	option src_dport '2223'
+	option dest_ip '192.168.1.92'
+
+config redirect
+	option name 'two-hosts'
+	list dest_ip '192.168.1.51'
+	list dest_ip '192.168.1.52'
+	option dest_port '9'
+	option proto 'tcp'
+
+config redirect
+	option name 'too-wide'
+	option proto 'udp'
+	option dest_port '1-2000'
+	option dest_ip '192.168.1.93'
+FWEOF
+    printf 'TCP:50000:192.168.1.70:50001:0:Steam\nUDP:50000:192.168.1.70:50001:0:Steam\n' > "$work/leases"
+
+    local driver="$work/driver.sh"
+    cat > "$driver" << DRVEOF
+. "${NETSHIFT_LIB_DIR}/constants.sh"
+. "${NETSHIFT_LIB_DIR}/nft.sh"
+log() { :; }
+uci() { command uci -c "$work/uci" "\$@"; }
+NFT_UPNP_LEASE_FILES="$work/leases"
+NFT_DNAT_SUM_FILE="$work/sum"
+NFT_TABLE_NAME="NetShiftDnatTest"
+DRVEOF
+
+    out="$(sh -c ". '$driver'; nft_dnat_pairs | sort" 2> /dev/null | tr '\n' ',')"
+    local want="tcp 192.168.1.50 27016,tcp 192.168.1.51 9,tcp 192.168.1.52 9,tcp 192.168.1.70 50001,udp 192.168.1.50 27016,udp 192.168.1.60 5000,udp 192.168.1.60 5001,udp 192.168.1.60 5002,udp 192.168.1.70 50001,"
+    if [ "$out" = "$want" ]; then
+        pass "pairs-from-redirects-and-leases"
+    else
+        fail "unexpected pairs (got: $out)"
+    fi
+
+    # The real thing: the sets and the two rules in an nft table, then a sync.
+    nft delete table inet NetShiftDnatTest 2> /dev/null || true
+    if sh -c ". '$driver'
+        nft_create_table \"\$NFT_TABLE_NAME\" &&
+        nft_create_dnat_sets \"\$NFT_TABLE_NAME\" &&
+        nft add chain inet \"\$NFT_TABLE_NAME\" mangle '{ type filter hook prerouting priority -150; policy accept; }' &&
+        nft add rule inet \"\$NFT_TABLE_NAME\" mangle ip saddr . tcp sport \"@\$NFT_DNAT_TCP_SET_NAME\" return &&
+        nft add rule inet \"\$NFT_TABLE_NAME\" mangle ip saddr . udp sport \"@\$NFT_DNAT_UDP_SET_NAME\" return &&
+        nft_sync_dnat_sets force" > /dev/null 2>&1; then
+        pass "sets-and-rules-accepted-by-nft"
+        out="$(nft list set inet NetShiftDnatTest dnat_fwd_tcp 2> /dev/null | tr -d '\n\t ')"
+        case "$out" in
+        *192.168.1.50.27016*192.168.1.70.50001* | *192.168.1.70.50001*192.168.1.50.27016*) pass "tcp-set-filled" ;;
+        *) fail "tcp set not filled (got: $out)" ;;
+        esac
+        out="$(nft list set inet NetShiftDnatTest dnat_fwd_udp 2> /dev/null | tr -d '\n\t ')"
+        case "$out" in
+        *192.168.1.60.5001*) pass "udp-set-has-range" ;;
+        *) fail "udp set misses the port range (got: $out)" ;;
+        esac
+
+        # A lease that goes away leaves the set on the next sync.
+        : > "$work/leases"
+        sh -c ". '$driver'; nft_sync_dnat_sets" > /dev/null 2>&1
+        out="$(nft list set inet NetShiftDnatTest dnat_fwd_tcp 2> /dev/null | tr -d '\n\t ')"
+        case "$out" in
+        *192.168.1.70*) fail "closed UPnP port still in the set (got: $out)" ;;
+        *192.168.1.50.27016*) pass "closed-upnp-port-removed" ;;
+        *) fail "static redirect lost after sync (got: $out)" ;;
+        esac
+    else
+        fail "nft did not take the dnat sets and rules (are capabilities set?)"
+    fi
+    nft delete table inet NetShiftDnatTest 2> /dev/null || true
+
+    # The rules and the monitor call must be the ones the package ships.
+    # shellcheck disable=SC1090
+    . "$NETSHIFT_LIB_DIR/constants.sh"
+    local bin="${NETSHIFT_SRC}/usr/bin/netshift"
+    local mon
+    mon="$(awk -v f="monitor_sing_box" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "$bin")"
+    if printf '%s\n' "$mon" | grep -qF '|| nft_sync_dnat_sets'; then
+        pass "monitor-refreshes-forwarded-ports"
+    else
+        fail "monitor_sing_box does not call nft_sync_dnat_sets"
+    fi
+
+    local wired="/tmp/netshift-dnat-wire-$$.sh"
+    cat > "$wired" << 'WIREOF'
+LIB="LIB_DIR_PLACEHOLDER"
+BIN="BIN_PATH_PLACEHOLDER"
+# shellcheck disable=SC1090
+. "$LIB/constants.sh"
+# shellcheck disable=SC1090
+. "$LIB/nft.sh"
+# shellcheck disable=SC1090
+. "$LIB/helpers.sh"
+NFT_TABLE_NAME="$SCN_TABLE"
+log() { :; }
+nolog() { :; }
+echolog() { :; }
+netshift_ipv6_enabled() { return 1; }
+get_global_proxy_section() { printf '%s' "${SCN_GLOBALPROXY:-}"; }
+config_get() {
+    eval "$1=\"${4:-}\""
+    case "$3" in
+        connection_type) eval "$1=proxy" ;;
+        fully_routed_ips) eval "$1=\"${SCN_FULLROUTED:-}\"" ;;
+        direct_tcp_ports) eval "$1=\"${SCN_DIRECT_TCP:-}\"" ;;
+    esac
+}
+config_get_bool() {
+    eval "$1=\"\${4:-0}\""
+    case "$3" in
+        block_doh) eval "$1=\"${SCN_BLOCKDOH:-0}\"" ;;
+        dnat_bypass) eval "$1=\"${SCN_DNAT_BYPASS:-1}\"" ;;
+    esac
+}
+config_foreach() { [ -z "${SCN_FULLROUTED:-}" ] || "$1" main "${3:-}"; }
+config_list_foreach() { :; }
+section_is_disabled() { return 1; }
+nft_bypass_requested() { return 1; }
+nft_bypass_source_ips() { :; }
+for fn in nft_init_interfaces_set populate_netshift_subnets_from_file \
+    populate_netshift_subnets_from_string nft_mark_fully_routed_source_ips \
+    _nft_mark_fully_routed_ips_for_section _nft_mark_fully_routed_ip_handler \
+    foreach_active_section _active_section_dispatch \
+    nft_add_dns_hijack nft_add_port_rules port_rules_value _port_list_has disable_quic_mode nft_add_quic_block \
+    create_nft_rules; do
+    eval "$(awk -v f="$fn" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "$BIN")"
+done
+nft delete table inet "$NFT_TABLE_NAME" 2>/dev/null || true
+create_nft_rules >/dev/null 2>&1 || true
+nft list chain inet "$NFT_TABLE_NAME" mangle
+WIREOF
+    sed -i "s|LIB_DIR_PLACEHOLDER|${NETSHIFT_LIB_DIR}|g; s|BIN_PATH_PLACEHOLDER|${bin}|g" "$wired"
+    local chain tcp_line udp_line ct_line mark_line rule
+    chain="$(SCN_TABLE="dnatwire$$" SCN_BLOCKDOH=0 sh "$wired" 2>/dev/null || true)"
+    nft delete table inet "dnatwire$$" 2>/dev/null || true
+    tcp_line="$(printf '%s\n' "$chain" | grep -n "@${NFT_DNAT_TCP_SET_NAME}" | head -1 | cut -d: -f1)"
+    udp_line="$(printf '%s\n' "$chain" | grep -n "@${NFT_DNAT_UDP_SET_NAME}" | head -1 | cut -d: -f1)"
+    ct_line="$(printf '%s\n' "$chain" | grep -n 'ct status dnat return' | head -1 | cut -d: -f1)"
+    mark_line="$(printf '%s\n' "$chain" | grep -n 'meta mark set' | head -1 | cut -d: -f1)"
+    if [ -n "$tcp_line" ] && [ -n "$udp_line" ] && [ -n "$ct_line" ] && [ -n "$mark_line" ] &&
+        [ "$ct_line" -lt "$tcp_line" ] && [ "$tcp_line" -lt "$mark_line" ] && [ "$udp_line" -lt "$mark_line" ]; then
+        pass "shipped-rules-before-marks"
+    else
+        fail "forwarded-port rules are not between ct-dnat and the first mark" "ct=$ct_line tcp=$tcp_line udp=$udp_line mark=$mark_line"
+    fi
+    rule="$(printf '%s\n' "$chain" | grep "@${NFT_DNAT_TCP_SET_NAME}" | head -1)"
+    case "$rule" in
+    *iifname*"daddr != $SB_FAKEIP_INET4_RANGE"*) pass "forwarded-port-return-keeps-fakeip" ;;
+    *) fail "forwarded-port return does not keep FakeIP on the LAN interface" "$rule" ;;
+    esac
+    chain="$(SCN_TABLE="dnatwireb$$" SCN_BLOCKDOH=1 sh "$wired" 2>/dev/null || true)"
+    nft delete table inet "dnatwireb$$" 2>/dev/null || true
+    rule="$(printf '%s\n' "$chain" | grep "@${NFT_DNAT_TCP_SET_NAME}" | head -1)"
+    case "$rule" in
+    *"1.1.1.1"*) pass "forwarded-port-return-keeps-doh" ;;
+    *) fail "block_doh does not exclude DoH resolvers from the forwarded-port return" "$rule" ;;
+    esac
+    chain="$(SCN_TABLE="dnatwireoff$$" SCN_DNAT_BYPASS=0 sh "$wired" 2>/dev/null || true)"
+    nft delete table inet "dnatwireoff$$" 2>/dev/null || true
+    if [ -n "$chain" ] && ! printf '%s\n' "$chain" | grep -q "@${NFT_DNAT_TCP_SET_NAME}"; then
+        pass "forwarded-port bypass is disabled by default"
+    else
+        fail "forwarded-port bypass must be opt-in"
+    fi
+    chain="$(SCN_TABLE="dnatwiregp$$" SCN_GLOBALPROXY=main SCN_FULLROUTED=192.168.1.0/24 \
+        SCN_DIRECT_TCP=22 sh "$wired" 2>/dev/null || true)"
+    nft delete table inet "dnatwiregp$$" 2>/dev/null || true
+    rule="$(printf '%s\n' "$chain" | grep 'tcp dport 22' | head -1)"
+    if [ -n "$rule" ] && ! printf '%s\n' "$rule" | grep -q 'saddr !=' &&
+        printf '%s\n' "$chain" | grep -F "@$NFT_DNAT_TCP_SET_NAME" | grep -q 'saddr != 192.168.1.0/24'; then
+        pass "whole-device exclusions apply to DNAT but do not change global direct ports"
+    else
+        fail "DNAT must not change direct ports in global proxy" "$chain"
+    fi
+    rm -f "$wired"
+    rm -rf "$work"
+}
+
+main() {
+    printf "${BOLD}Netshift Evolution — Smoke Test Suite${NC}\n"
+    printf "Source: %s\n" "$NETSHIFT_SRC"
+    printf "OpenWrt: %s\n" "$(grep OPENWRT_RELEASE /etc/os-release 2>/dev/null | cut -d'"' -f2 || echo 'unknown')"
+    printf "Kernel: %s\n" "$(uname -r 2>/dev/null || echo 'unknown')"
+    printf "\n"
+
+    local target="${1:-all}"
+
+    case "$target" in
+        all)
+            # every test_* function of this file, in the order they are written: a new test is
+            # picked up by being defined, with no list to keep in step
+            #
+            # SMOKE_SHARD="i/N" runs every N-th test starting from the i-th (CI runs the shards
+            # side by side); SMOKE_TIMES names a file that gets "<seconds> <test>" per test
+            shard_index=0
+            shard_count=1
+            case "${SMOKE_SHARD:-}" in
+                '') ;;
+                [1-9]*/[1-9]*)
+                    shard_index="$(( ${SMOKE_SHARD%/*} - 1 ))"
+                    shard_count="${SMOKE_SHARD#*/}"
+                    if [ "$shard_index" -ge "$shard_count" ]; then
+                        echo "SMOKE_SHARD=${SMOKE_SHARD}: the shard is out of range"
+                        exit 1
+                    fi
+                    printf "Shard %s\n\n" "$SMOKE_SHARD"
+                    ;;
+                *)
+                    echo "SMOKE_SHARD must look like 2/4, got: ${SMOKE_SHARD}"
+                    exit 1
+                    ;;
+            esac
+            test_number=0
+            for test_fn in $(smoke_tests); do
+                test_number=$(( test_number + 1 ))
+                [ "$(( (test_number - 1) % shard_count ))" -eq "$shard_index" ] || continue
+                test_started=$(date +%s)
+                "$test_fn"
+                printf '%s %s\n' "$(( $(date +%s) - test_started ))" "$test_fn" >> "${SMOKE_TIMES:-/dev/null}"
+            done
+            ;;
+        deps)        test_deps ;;
+        syntax)      test_syntax ;;
+        config)      test_config ;;
+        helpers)     test_helpers ;;
+        nft)         test_nft ;;
+        nftv6)       test_nft_ipv6 ;;
+        selmark)     test_selective_marking ;;
+        isolation)   test_section_isolation ;;
+        monfd)       test_monitor_fd_hygiene ;;
+        unsupported) test_unsupported_skip ;;
+        extgate)     test_extended_gate_skip ;;
+        httpupgrade) test_httpupgrade_transport ;;
+        scalaropt)   test_scalar_option_fallback ;;
+        emptylink)   test_empty_link_sections ;;
+        vlessenc)    test_vless_encryption ;;
+        textlist)    test_text_list_outbound ;;
+        chunkcheck)  test_ruleset_chunk_size ;;
+        domcase)     test_domain_case ;;
+        diagnostics) test_diagnostics ;;
+        subscription) test_subscription ;;
+        fastest)     test_fastest_group ;;
+        feedgroups)  test_feed_groups ;;
+        insecure)    test_insecure_fetch ;;
+        rejected)    test_rejected_hash ;;
+        jobstate)    test_jobstate ;;
+        selfheal)    test_selfheal ;;
+        dnsdetour)   test_dns_via_outbound ;;
+        ecssubnet)   test_dns_client_subnet ;;
+        suburlopt)   test_sub_url_option ;;
+        subcron)     test_sub_cron ;;
+        globalproxy) test_global_proxy ;;
+        realitymlkem) test_reality_mlkem ;;
+        cachebust) test_luci_cache_bust ;;
+        bittorrent)  test_bittorrent_direct ;;
+        stablecheck) test_check_update_stable ;;
+        extcheck)    test_check_update_extended ;;
+        sbextarch)   test_sing_box_extended_arm_arch ;;
+        sbextlite)   test_sing_box_lite ;;
+        netshiftcheck) test_check_update_netshift ;;
+        latesttag)   test_netshift_latest_tag ;;
+        ghredirect)  test_github_redirect_tag ;;
+        selfupdate)  test_self_update_netshift ;;
+        backupguard) test_backup_integrity ;;
+        hotreload)   test_hot_reload ;;
+        domsep)      test_domain_separators ;;
+        cachepersist) test_cache_persist ;;
+        latencyurl)  test_latency_url ;;
+        geoip)       test_subscription_geoip ;;
+        jq)          test_jq_helpers ;;
+        cm)          test_config_manager ;;
+        sb)          test_sing_box_config ;;
+        proxylink)   test_proxy_link_escaping ;;
+        sectiondisabled) test_section_disabled ;;
+        dnspool)     test_dns_pool ;;
+        cascade)     test_cascade ;;
+        priority)    test_priority_selection ;;
+        bypass)      test_bypass ;;
+        dnssection)  test_dns_section ;;
+        updatepkg)   test_update_package_check ;;
+        environment) test_environment_check ;;
+        dnsbench)    test_dns_benchmark ;;
+        utfilters)   test_urltest_filters ;;
+        ipv6routing) test_ipv6_routing ;;
+        compproxy)   test_components_via_proxy ;;
+        urlint)      test_urltest_interval ;;
+        blockleaks)  test_block_leaks ;;
+        mixedauth)   test_mixed_proxy_auth ;;
+        domrules)    test_domain_rule_prefixes ;;
+        routecheck)  test_route_check ;;
+        paramfilters) test_subscription_param_filters ;;
+        ecsauto)     test_ecs_auto ;;
+        dnsservers)  test_dns_servers_check ;;
+        connections) test_connections_api ;;
+        lan)         test_lan_devices ;;
+        updatenotice) test_update_notice ;;
+        snapshots)   test_config_snapshots ;;
+        pinguard)    test_pin_guard ;;
+        dnsforward)  test_dns_forward ;;
+        dnslifecycle) test_dnsmasq_lifecycle ;;
+        dnshijack)   test_dns_hijack ;;
+        subinfo)     test_subscription_info ;;
+        portrules)   test_port_rules ;;
+        configlint)  test_config_lint ;;
+        naive)       test_naive ;;
+        corecaps)    test_core_caps ;;
+        ipv6dnspolicy) test_ipv6_dns_policy ;;
+        xhttpextra)  test_xhttp_extra ;;
+        quicmode)    test_quic_mode ;;
+        tgfallback)  test_telegram_fallback ;;
+        naivecomp)   test_naive_component ;;
+        collected)   test_collected_lists ;;
+        applyconfig) test_apply_config ;;
+        dnssectionpool) test_dns_section_pool ;;
+        kwalt)       test_filter_keyword_alternatives ;;
+        installdl)   test_install_download ;;
+        proxybootstrap) test_proxy_bootstrap ;;
+        tuicanytls)  test_tuic_anytls ;;
+        updaterepo)  test_update_repo ;;
+        listupdate) test_list_update_checks ;;
+        e2e) test_e2e_config ;;
+        daemon) test_daemon_and_route_table ;;
+        cronrun) test_cron_running ;;
+        retrylife) test_retry_lifecycle ;;
+        bulklink) test_bulk_links ;;
+        failover) test_failover_direct ;;
+        dnsroute)    test_dns_server_route ;;
+        firstrun)    test_first_run_message ;;
+        autoupdate)  test_auto_update ;;
+        memlimit)    test_oneshot_memlimit ;;
+        hy2hop)      test_hy2_hop ;;
+        filterpreview) test_filter_preview ;;
+        sectiondns) test_section_own_dns ;;
+        supportreport) test_support_report ;;
+        fakeiplists) test_fakeip_rule_lists ;;
+        *)
+            # a test by its function name, with or without the test_ prefix ("hy2_hop")
+            case "$target" in
+            test_*) test_fn="$target" ;;
+            *) test_fn="test_$target" ;;
+            esac
+            if smoke_tests | grep -qx "$test_fn"; then
+                "$test_fn"
+            else
+                echo "Unknown test: $target"
+                echo "Available: all, a test function without its test_ prefix, or a short name of the list in main():"
+                smoke_tests | sed 's/^test_//' | tr '\n' ' '
+                echo
+                exit 1
+            fi
+            ;;
+    esac
+
+    summary
+}
+
 main "$@"

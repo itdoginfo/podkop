@@ -75,6 +75,8 @@ config settings 'settings'
         option block_leaks '0'
         # Stable timing spread in percent: 0 disables it; 15, 25 and 40 enable it.
         option check_jitter '0'
+        # Opt in to direct IPv4 egress from ports forwarded to LAN clients.
+        option dnat_bypass '0'
         #option latency_test_url 'https://www.gstatic.com/generate_204'
         option enable_ipv6 '0'
         #list routing_excluded_ips '192.168.1.3'
