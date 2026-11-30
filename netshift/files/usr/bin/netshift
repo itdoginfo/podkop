@@ -823,6 +823,11 @@ wait_for_subscription_connectivity() {
     local attempt
     local SUBSCRIPTION_HWID SUBSCRIPTION_DEVICE_OS SUBSCRIPTION_OS_VERSION SUBSCRIPTION_DEVICE_MODEL SUBSCRIPTION_USER_AGENT
 
+    # Embedded Happ subscriptions are decoded locally and have no network endpoint.
+    case "$(happ_link_kind "$subscription_url")" in
+    crypt4 | crypt5 | crypt2 | crypt3 | crypt) return 0 ;;
+    esac
+
     load_subscription_client_identity "$section"
     for attempt in $(seq 1 "$attempts"); do
         if check_subscription_connectivity "$subscription_url" "$service_proxy_address" 1 0 "$timeout"; then
@@ -850,6 +855,10 @@ fetch_subscription_candidate() {
     download_subscription "$url" "$out" "$proxy" 1 2 10 "$user_agent" "$insecure" || return 1
     maybe_gunzip_subscription_file "$out"
     subscription_body_is_binary "$out" && return 1
+    if [ "$(happ_body_kind "$out")" = crypt4 ]; then
+        happ_decrypt_crypt4 - "$converted" "${SUBSCRIPTION_HWID:-}" "$out" &&
+            mv -f "$converted" "$out" || { rm -f "$converted"; return 1; }
+    fi
     # A single Xray client object also has .outbounds, but its outbounds have
     # .protocol and no string .type. That is not a sing-box config: convert it.
     validate_subscription_file "$out" && ! jq -e '
@@ -864,6 +873,16 @@ fetch_subscription_candidate() {
     return 1
 }
 
+# Surface local crypt4 prerequisites in the diagnostics log.
+log_happ_crypt4_local_failure() {
+    case "$2" in
+        4) log "Happ crypt4 subscription in section '$1' requires openssl-util. Install it in LuCI under System > Software and retry" "error" ;;
+        3) log "Happ crypt4 subscription in section '$1' requires hexdump, base64, sha256sum and writable temporary storage" "error" ;;
+        *) return 1 ;;
+    esac
+    return 0
+}
+
 download_subscription_into_cache() {
     local section="$1"
     local subscription_url="$2"
@@ -876,7 +895,7 @@ download_subscription_into_cache() {
     local tmpfile persist_tmpfile url_tmpfile rejected_cache_path tmp_hash rejected_hash validation_reason file_size fallback_tmp
     local configured_user_agent user_agent_cache_path cached_user_agent candidates_file
     local effective_user_agent download_ok winning_user_agent ua_tmpfile
-    local subscription_insecure subscription_format_preference
+    local subscription_insecure subscription_format_preference decrypt_rc subscription_kind
     local alt_user_agent alt_tmpfile best_count alt_count probed_marker
     local SUBSCRIPTION_HWID SUBSCRIPTION_DEVICE_OS SUBSCRIPTION_OS_VERSION SUBSCRIPTION_DEVICE_MODEL SUBSCRIPTION_USER_AGENT
 
@@ -930,12 +949,50 @@ download_subscription_into_cache() {
     download_ok=0
     winning_user_agent=""
     fallback_tmp="${tmpfile}.fb"
+    # An encrypted Happ link is the subscription itself: there is nothing to fetch.
+    # crypt4 opens with the section HWID or Happ's default salt. crypt5 is RSA
+    # and is refused here so it is not passed to wget as if it were an address.
+    subscription_kind="$(happ_link_kind "$subscription_url")"
+    case "$subscription_kind" in
+    crypt4)
+        decrypt_rc=0
+        if happ_decrypt_crypt4 "$subscription_url" "$tmpfile" "${SUBSCRIPTION_HWID:-}"; then
+            if validate_subscription_file "$tmpfile" \
+                || { normalize_subscription_to_singbox "$tmpfile" "$fallback_tmp" "$section" \
+                    && validate_subscription_file "$fallback_tmp" \
+                    && mv -f "$fallback_tmp" "$tmpfile"; }; then
+                download_ok=1
+                log "Subscription for section '$section' decrypted from a Happ crypt4 link" "info"
+            fi
+        else
+            decrypt_rc=$?
+        fi
+        if [ "$download_ok" -ne 1 ]; then
+            if ! log_happ_crypt4_local_failure "$section" "$decrypt_rc"; then
+                log "Happ crypt4 subscription for section '$section' could not be decrypted or validated" "error"
+            fi
+            rm -f "$tmpfile" "$fallback_tmp" "$candidates_file"
+            return 13
+        fi
+        ;;
+    crypt5)
+        log "Happ crypt5 subscription for section '$section' is not decrypted: it needs Happ's RSA client keys, which this build does not ship" "error"
+        rm -f "$tmpfile" "$candidates_file"
+        return 13
+        ;;
+    crypt2 | crypt3 | crypt)
+        log "Happ $(happ_link_kind "$subscription_url") subscription for section '$section' uses an unsupported encryption format" "error"
+        rm -f "$tmpfile" "$candidates_file"
+        return 13
+        ;;
+    esac
     # Each candidate gets the full download (with its own retries) + validate +
     # fallback-normalize pipeline. First success wins. A candidate the panel
     # refuses is a warning: the refresh can still succeed on the next one, and
     # an [error] line would toast a refresh that worked.
     SUBSCRIPTION_DOWNLOAD_FAIL_LEVEL=warn
     while IFS= read -r effective_user_agent || [ -n "$effective_user_agent" ]; do
+        [ "$download_ok" = 1 ] && break
         [ -n "$effective_user_agent" ] || continue
 
         log "Trying subscription User-Agent for section '$section': $effective_user_agent" "info"
@@ -950,6 +1007,19 @@ download_subscription_into_cache() {
         # Decompress in place before validate/normalize so every consumer sees
         # text. Best-effort: a plain-text body is left untouched.
         maybe_gunzip_subscription_file "$tmpfile"
+        if [ "$(happ_body_kind "$tmpfile")" = crypt4 ]; then
+            if happ_decrypt_crypt4 - "$fallback_tmp" "${SUBSCRIPTION_HWID:-}" "$tmpfile" &&
+                mv -f "$fallback_tmp" "$tmpfile"; then
+                :
+            else
+                decrypt_rc=$?
+                if ! log_happ_crypt4_local_failure "$section" "$decrypt_rc"; then
+                    log "Subscription body for section '$section' is Happ crypt4 and did not decrypt with User-Agent '$effective_user_agent'; trying next candidate" "warn"
+                fi
+                rm -f "$fallback_tmp"
+                continue
+            fi
+        fi
         if subscription_body_is_binary "$tmpfile"; then
             log "Subscription body for section '$section' is binary/undecodable after gzip handling (not text, not gzip) with User-Agent '$effective_user_agent'; trying next candidate" "warn"
             continue
@@ -992,9 +1062,9 @@ download_subscription_into_cache() {
     # body won above, so ask once more as an Xray client and keep the fuller list. An Xray client
     # that won is cached and goes first next time (no second request); when the Xray answer was no
     # fuller, that is remembered for SUBSCRIPTION_XRAY_PROBE_TTL_MINUTES.
-    case " $SUBSCRIPTION_USER_AGENT_XRAY_CANDIDATES " in
-    *" $winning_user_agent "*) ;;
-    *)
+    case "$subscription_kind: $SUBSCRIPTION_USER_AGENT_XRAY_CANDIDATES " in
+    plain:*" $winning_user_agent "*) ;;
+    plain:*)
         probed_marker="${user_agent_cache_path}.probed"
         if [ -z "$configured_user_agent" ] && [ "$subscription_format_preference" = "auto" ] &&
             [ -z "$(find "$probed_marker" -mmin "-$SUBSCRIPTION_XRAY_PROBE_TTL_MINUTES" 2>/dev/null)" ]; then
@@ -1032,9 +1102,15 @@ download_subscription_into_cache() {
         fi
     fi
 
-    # Traffic / expiry reported by the panel (best effort, never fails the refresh).
-    subscription_refresh_info "$section" "$subscription_url" "$urlhash" "$winning_user_agent" \
-        "$service_proxy_address" "$subscription_insecure"
+    # Embedded Happ links are not hosts and have no remote metadata endpoint.
+    # Traffic / expiry for regular remote subscriptions is best effort.
+    case "$(happ_link_kind "$subscription_url")" in
+    crypt4 | crypt5 | crypt2 | crypt3 | crypt) : ;;
+    *)
+        subscription_refresh_info "$section" "$subscription_url" "$urlhash" "$winning_user_agent" \
+            "$service_proxy_address" "$subscription_insecure"
+        ;;
+    esac
 
     rejected_cache_path="$(get_subscription_rejected_cache_path "$section" "$urlhash")"
     tmp_hash="$(md5sum "$tmpfile" 2>/dev/null | awk '{print $1}')"

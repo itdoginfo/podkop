@@ -1,15 +1,15 @@
 # RU translations for NETSHIFT package.
 # Copyright (C) 2026 THE NETSHIFT'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the NETSHIFT package.
-# cergo666, 2026.
+# review, 2026.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: NETSHIFT\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 11:34+0300\n"
-"PO-Revision-Date: 2026-11-30 11:34+0300\n"
-"Last-Translator: cergo666\n"
+"POT-Creation-Date: 2026-11-30 21:33+0300\n"
+"PO-Revision-Date: 2026-11-30 21:33+0300\n"
+"Last-Translator: review\n"
 "Language-Team: none\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -778,6 +778,9 @@ msgstr "Включён Flow Offloading"
 
 msgid "Flow offloading is off"
 msgstr "Flow Offloading выключен"
+
+msgid "For Happ crypt4 subscriptions, install openssl-util on the router under System > Software. This also applies to HTTPS feeds that return encrypted crypt4 data."
+msgstr "Для подписок Happ crypt4 установите на роутере пакет openssl-util через «Система → Программное обеспечение». Пакет также нужен, если HTTPS-ссылка возвращает зашифрованные данные crypt4."
 
 msgid "For servers whose name has no flag, look the country up once by the server address and show its flag: in front of the name in a subscription (so grouping and the country filters work for it too), on the dashboard for your own links. The server addresses are sent to api.country.is over HTTPS; results are cached on the router."
 msgstr "Для серверов, в имени которых нет флага, страна один раз определяется по адресу сервера и показывается флагом: впереди имени в подписке (чтобы для неё работали группировка и фильтры по странам), на дашборде — для ваших собственных ссылок. Адреса серверов отправляются на api.country.is по HTTPS; результаты кешируются на роутере."

@@ -1627,6 +1627,137 @@ subscription_url_is_http() {
 #   $6 - timeout seconds (optional, default 10)
 #   $7 - User-Agent (optional; default "singbox/<version>")
 #   $8 - insecure (optional, default 0; when 1 adds --no-check-certificate)
+# happ://crypt4/ and crypt4/ are AES-256-CBC. The key is SHA-256 of the
+# section HWID, then of Happ's published default salt. The payload is base64
+# of a 16-byte IV plus the ciphertext. crypt5 is RSA plus ChaCha20 and needs
+# Happ's client key table, which this build does not ship.
+happ_link_kind() {
+    local low
+
+    low=$(printf '%.128s' "$1" | tr 'A-Z' 'a-z' | tr -d ' \t\r\n')
+    low="${low%%#*}"
+    case "$low" in
+    happ://crypt4 | happ://crypt4/ | happ://crypt4/* | crypt4 | crypt4/ | crypt4/*) printf '%s\n' crypt4 ;;
+    happ://crypt5 | happ://crypt5/ | happ://crypt5/* | crypt5 | crypt5/ | crypt5/*) printf '%s\n' crypt5 ;;
+    happ://crypt3 | happ://crypt3/ | happ://crypt3/* | crypt3 | crypt3/ | crypt3/*) printf '%s\n' crypt3 ;;
+    happ://crypt2 | happ://crypt2/ | happ://crypt2/* | crypt2 | crypt2/ | crypt2/*) printf '%s\n' crypt2 ;;
+    happ://crypt | happ://crypt/ | happ://crypt/* | crypt | crypt/ | crypt/*) printf '%s\n' crypt ;;
+    *) printf '%s\n' plain ;;
+    esac
+}
+
+# Returns the kind from a bounded prefix without loading the downloaded body.
+happ_body_kind() {
+    happ_link_kind "$(head -c 128 "$1")"
+}
+
+_happ_b64_decode() {
+    local encoded="$1" output="$2" size rem pad
+
+    size=$(wc -c < "$encoded" | tr -d ' ')
+    [ "$size" -gt 0 ] && [ "$size" -le 11184812 ] || return 1
+    rem=$((size % 4))
+    [ "$rem" -eq 1 ] && return 1
+    pad=""
+    [ "$rem" -eq 2 ] && pad="=="
+    [ "$rem" -eq 3 ] && pad="="
+    { cat "$encoded"; printf '%s' "$pad"; } | tr '_-' '/+' | base64 -d > "$output" 2> /dev/null || return 1
+    [ -s "$output" ]
+}
+
+_happ_plaintext_looks_like_subscription() {
+    local filepath="$1"
+    local decoded_filepath="$2"
+
+    if grep -Eq '^[[:space:]]*(vless|vmess|trojan|ss|hysteria2|hy2|tuic|socks5?|http|https)://' "$filepath" 2> /dev/null; then
+        return 0
+    fi
+    if jq -e 'type == "array" or (type == "object" and (.outbounds | type == "array"))' "$filepath" > /dev/null 2>&1; then
+        return 0
+    fi
+    if base64 -d "$filepath" > "$decoded_filepath" 2> /dev/null; then
+        if grep -Eq '^[[:space:]]*(vless|vmess|trojan|ss|hysteria2|hy2|tuic|socks5?|http|https)://' "$decoded_filepath" 2> /dev/null \
+            || jq -e 'type == "array" or (type == "object" and (.outbounds | type == "array"))' "$decoded_filepath" > /dev/null 2>&1; then
+            return 0
+        fi
+    fi
+    return 1
+}
+
+# $1 link (or "-" for a body at $4), $2 destination file, $3 optional HWID.
+# 0 plaintext written, 1 the value is not crypt4, 2 crypt4 that did not open,
+# 3 a required system tool or local temporary storage is unavailable,
+# 4 openssl is unavailable.
+happ_decrypt_crypt4() {
+    local kind input work raw ivhex key secret ok
+
+    if [ "$1" = - ]; then
+        input="$4"
+        kind="$(happ_body_kind "$input")"
+    else
+        [ "${#1}" -le 11184940 ] || return 2
+        kind="$(happ_link_kind "$1")"
+    fi
+    [ "$kind" = crypt4 ] || return 1
+    command -v openssl > /dev/null 2>&1 || return 4
+    command -v base64 > /dev/null 2>&1 || return 3
+    command -v sha256sum > /dev/null 2>&1 || return 3
+    command -v hexdump > /dev/null 2>&1 || return 3
+    work=$(mktemp -d "${TMPDIR:-/tmp}/netshift-happ.XXXXXX") || return 3
+    if [ "$1" != - ]; then
+        input="$work/link"
+        printf '%s\n' "$1" > "$input" || { rm -rf "$work"; return 3; }
+    fi
+
+    # Only a one-line wrapped payload is accepted; its base64 is kept on disk.
+    # A small allowance above the base64 limit is for the scheme and line ending.
+    if [ "$(wc -c < "$input" | tr -d ' ')" -gt 11184940 ] ||
+        ! awk '
+            NR > 1 { exit 1 }
+            {
+                sub(/#.*/, "")
+                gsub(/[[:space:]]/, "")
+                slash = index($0, "/")
+                if (tolower(substr($0, 1, 7)) == "happ://") {
+                    $0 = substr($0, 8)
+                    slash = index($0, "/")
+                }
+                if (!slash || tolower(substr($0, 1, slash - 1)) != "crypt4") exit 1
+                printf "%s", substr($0, slash + 1)
+            }
+        ' "$input" > "$work/encoded"; then
+        rm -rf "$work"
+        return 2
+    fi
+
+    ok=1
+    if _happ_b64_decode "$work/encoded" "$work/raw"; then
+        raw=$(wc -c < "$work/raw" | tr -d ' ')
+        if [ "$raw" -ge 32 ] && [ "$raw" -le 8388608 ] && [ "$((raw % 16))" -eq 0 ]; then
+            # hexdump is enabled by default in OpenWrt's BusyBox.
+            if ! ivhex="$(hexdump -v -n 16 -e '1/1 "%02x"' "$work/raw")" ||
+                [ "${#ivhex}" -ne 32 ] || ! dd if="$work/raw" of="$work/ct" bs=16 skip=1 2> /dev/null; then
+                rm -rf "$work"
+                return 3
+            fi
+            for secret in "$3" "HappDefaultSalt"; do
+                [ -n "$secret" ] || continue
+                key=$(printf '%s' "$secret" | sha256sum | awk '{print $1}')
+                [ "${#key}" -eq 64 ] || continue
+                if openssl enc -d -aes-256-cbc -K "$key" -iv "$ivhex" -in "$work/ct" -out "$work/pt" 2> /dev/null \
+                    && _happ_plaintext_looks_like_subscription "$work/pt" "$work/decoded"; then
+                    if cat "$work/pt" > "$2"; then ok=0; else ok=3; fi
+                    break
+                fi
+            done
+        fi
+    fi
+    rm -rf "$work"
+    [ "$ok" -eq 0 ] && return 0
+    [ "$ok" -eq 3 ] && return 3
+    return 2
+}
+
 download_subscription() {
     # The #fragment only names the feed on the dashboard. uclient-fetch puts it
     # into the request line verbatim (checked on OpenWrt 25.12), where a panel

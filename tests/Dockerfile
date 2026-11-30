@@ -80,6 +80,7 @@ RUN opkg update && \
         jq \
         coreutils-base64 \
         bind-dig \
+        openssl-util \
         nftables \
     && rm -rf /var/opkg-lists/*
 
