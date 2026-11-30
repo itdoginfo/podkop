@@ -174,6 +174,8 @@ export const NetShiftShellMethods = {
       // 15 seconds.
       { nobatch: true, timeout: DNS_BENCHMARK_TIMEOUT },
     ),
+  getCommunityCatalog: async () =>
+    callBaseMethod<string[]>(NetShift.AvailableMethods.GET_COMMUNITY_CATALOG),
   getSubscriptionInfo: async () =>
     callBaseMethod<unknown>(NetShift.AvailableMethods.GET_SUBSCRIPTION_INFO),
   checkNftRules: async () =>

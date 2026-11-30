@@ -67,6 +67,7 @@ export namespace NetShift {
     CONFIG_SNAPSHOT = 'config_snapshot',
     GET_PIN_GUARD_EVENTS = 'get_pin_guard_events',
     DNS_BENCHMARK = 'dns_benchmark',
+    GET_COMMUNITY_CATALOG = 'get_community_catalog',
     GET_SUBSCRIPTION_INFO = 'get_subscription_info',
     CHECK_NFT_RULES = 'check_nft_rules',
     GET_STATUS = 'get_status',

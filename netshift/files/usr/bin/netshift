@@ -2154,14 +2154,43 @@ migrate_legacy_subscription_url_option() {
     fi
 }
 
+# Refresh the catalogue alongside list updates. Keep the previous valid
+# release metadata when GitHub is unavailable or sends an empty response.
+refresh_community_catalog() {
+    local proxy="${1:-}" catalogue tmp
+    set -- -fsS --max-time 10 "$COMMUNITY_CATALOG_URL"
+    [ -z "$proxy" ] || set -- "$@" -x "http://$proxy"
+    catalogue="$(curl "$@" | jq -ce '
+        [.assets[]?.name | strings | select(endswith(".srs")) | rtrimstr(".srs")
+         | select(length > 0 and length <= 64)
+         | select(explode | all(. == 95 or . == 45 or (. >= 48 and . <= 57) or (. >= 97 and . <= 122)))]
+        | unique | select(length > 0)' 2>/dev/null)" || return 1
+
+    mkdir -p "${COMMUNITY_CATALOG_FILE%/*}" || return 1
+    tmp="$(mktemp "${COMMUNITY_CATALOG_FILE}.XXXXXX")" || return 1
+    if printf '%s\n' "$catalogue" > "$tmp" && mv -f "$tmp" "$COMMUNITY_CATALOG_FILE"; then
+        return 0
+    fi
+    rm -f "$tmp"
+    return 1
+}
+
+get_community_catalog() {
+    jq -ce 'select(type == "array")' "$COMMUNITY_CATALOG_FILE" 2>/dev/null || printf '[]\n'
+}
+
 validate_service() {
-    local service="$1"
+    local service="$1" community_service
 
     for community_service in $COMMUNITY_SERVICES; do
         if [ "$service" = "$community_service" ]; then
             return 0
         fi
     done
+
+    if get_community_catalog | jq -e --arg name "$service" 'index($name) != null' >/dev/null; then
+        return 0
+    fi
 
     log "Invalid service in community lists: $service. Check config and LuCI cache. Aborted." "fatal"
     exit 1
@@ -3385,6 +3414,8 @@ list_update() {
         echolog "❌ GitHub connection check failed after $curl_attempts attempts"
         return 1
     fi
+
+    refresh_community_catalog "$service_proxy_address" || log "Community catalogue refresh failed; retaining the cached catalogue" "debug"
 
     if ! ensure_nft_ready_for_list_update; then
         echolog "❌ NFT table is unavailable, cannot update lists"
@@ -9488,6 +9519,7 @@ Available commands:
     dns_benchmark [--section <section>] [server...]
                             Time each DNS server (the configured ones by default) the way its queries go;
                             with --section the given servers go the way of that section's own DNS
+    get_community_catalog   Print available community list names as JSON
     get_subscription_info   Print the traffic and expiry the subscription panels report as JSON
     clash_api               Clash API interface for managing proxies and groups
     show_config             Display current NetShift configuration
@@ -9627,6 +9659,9 @@ get_pin_guard_events)
 dns_benchmark)
     shift
     dns_benchmark "$@"
+    ;;
+get_community_catalog)
+    get_community_catalog
     ;;
 get_subscription_info)
     get_subscription_info

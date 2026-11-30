@@ -1678,6 +1678,22 @@ function createSectionContent(section) {
   Object.entries(main.DOMAIN_LIST_OPTIONS).forEach(([key, label]) => {
     o.value(key, _(label));
   });
+  const communityLists = o;
+  const communityCatalog = main.NetShiftShellMethods.getCommunityCatalog()
+    .then((reply) => {
+      if (!reply.success || !Array.isArray(reply.data)) return;
+      for (const name of reply.data) {
+        if (!Object.hasOwn(main.DOMAIN_LIST_OPTIONS, name)) {
+          communityLists.value(name, name);
+        }
+      }
+    })
+    .catch(() => {});
+  o.load = function (section_id) {
+    return communityCatalog.then(() =>
+      form.DynamicList.prototype.load.call(this, section_id),
+    );
+  };
   o.rmempty = true;
   let lastValues = [];
   let isProcessing = false;

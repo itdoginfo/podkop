@@ -1177,6 +1177,7 @@ var NetShift;
     AvailableMethods2["CONFIG_SNAPSHOT"] = "config_snapshot";
     AvailableMethods2["GET_PIN_GUARD_EVENTS"] = "get_pin_guard_events";
     AvailableMethods2["DNS_BENCHMARK"] = "dns_benchmark";
+    AvailableMethods2["GET_COMMUNITY_CATALOG"] = "get_community_catalog";
     AvailableMethods2["GET_SUBSCRIPTION_INFO"] = "get_subscription_info";
     AvailableMethods2["CHECK_NFT_RULES"] = "check_nft_rules";
     AvailableMethods2["GET_STATUS"] = "get_status";
@@ -1404,6 +1405,7 @@ var NetShiftShellMethods = {
     // 15 seconds.
     { nobatch: true, timeout: DNS_BENCHMARK_TIMEOUT }
   ),
+  getCommunityCatalog: async () => callBaseMethod(NetShift.AvailableMethods.GET_COMMUNITY_CATALOG),
   getSubscriptionInfo: async () => callBaseMethod(NetShift.AvailableMethods.GET_SUBSCRIPTION_INFO),
   checkNftRules: async () => callBaseMethod(
     NetShift.AvailableMethods.CHECK_NFT_RULES

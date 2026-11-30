@@ -426,6 +426,8 @@ DOH_BLOCK_IPV6_CIDRS="2606:4700:4700::1111/128 2606:4700:4700::1001/128 2001:486
 
 ## Lists
 GITHUB_RAW_URL="https://raw.githubusercontent.com/itdoginfo/allow-domains/main"
+COMMUNITY_CATALOG_URL="https://api.github.com/repos/itdoginfo/allow-domains/releases/latest"
+COMMUNITY_CATALOG_FILE="/etc/netshift/community-catalog.json"
 SRS_MAIN_URL="https://github.com/itdoginfo/allow-domains/releases/latest/download"
 SUBNETS_TWITTER="${GITHUB_RAW_URL}/Subnets/IPv4/twitter.lst"
 SUBNETS_META="${GITHUB_RAW_URL}/Subnets/IPv4/meta.lst"
