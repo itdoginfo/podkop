@@ -135,6 +135,10 @@ SUBSCRIPTION_RETRY_PIDFILE="/var/run/netshift_subscription_retry.pid"
 
 ## nft
 NFT_TABLE_NAME="NetShiftTable"
+NFT_FW4_TPROXY_INCLUDE="/usr/share/nftables.d/chain-pre/input/90-netshift-tproxy.nft"
+NFT_FW4_TPROXY_RULE="/var/run/netshift-fw4/tproxy-input.nft"
+NFT_FW4_LOCK="/var/run/fw4.lock"
+NFT_FW4_TPROXY_COMMENT="NetShift intercepted traffic"
 NFT_LOCALV4_SET_NAME="localv4"
 NFT_LOCALV6_SET_NAME="localv6"
 # Local / reserved destinations that are never marked (returned before any mark
