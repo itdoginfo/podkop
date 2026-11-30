@@ -2296,3 +2296,9 @@ msgstr "Источник %s"
 
 msgid "As recommended by the provider (default: 24 hours)"
 msgstr "По рекомендации провайдера (по умолчанию: 24 часа)"
+
+msgid "Fastest stable server"
+msgstr "Быстрый и стабильный"
+
+msgid "Prefer fast servers that respond reliably. Available for ungrouped lists of two to eight servers with list-order mode disabled."
+msgstr "Предпочитать быстрые серверы, которые стабильно отвечают. Доступно для списков из двух–восьми серверов без группировки и выбора по порядку."

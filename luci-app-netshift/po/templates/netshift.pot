@@ -3259,3 +3259,9 @@ msgstr ""
 
 msgid "As recommended by the provider (default: 24 hours)"
 msgstr ""
+
+msgid "Fastest stable server"
+msgstr ""
+
+msgid "Prefer fast servers that respond reliably. Available for ungrouped lists of two to eight servers with list-order mode disabled."
+msgstr ""

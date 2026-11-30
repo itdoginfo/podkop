@@ -181,6 +181,10 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
             (proxy) => proxy.code === `${section['.name']}-urltest-out`,
           );
 
+          const stable = proxies.find(
+            (proxy) => proxy.code === section['.name'] + '-stable-out',
+          );
+
           // Links are matched to members by tag (<section>-<n>-out), so a
           // skipped link does not shift the names of the ones after it.
           const outbounds = (outbound?.value?.all ?? [])
@@ -211,6 +215,17 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
                 type: outbound?.value?.type || '',
                 selected: selector?.value?.now === outbound?.code,
               },
+              ...(stable
+                ? [
+                    {
+                      code: stable.code,
+                      displayName: _('Fastest stable server'),
+                      latency: stable.value.history?.[0]?.delay || 0,
+                      type: stable.value.type,
+                      selected: selector?.value.now === stable.code,
+                    },
+                  ]
+                : []),
               ...outbounds,
             ],
           };

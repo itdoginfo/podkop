@@ -98,7 +98,11 @@ export function buildSubscriptionOutboundGroup(
     .map((item) =>
       toOutbound(
         item,
-        item.code === legacyFastestCode ? _('Fastest') : undefined,
+        item.code === legacyFastestCode
+          ? _('Fastest')
+          : item.code === sectionName + '-stable-out'
+            ? _('Fastest stable server')
+            : undefined,
       ),
     );
 

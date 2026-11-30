@@ -1792,7 +1792,7 @@ function buildSubscriptionOutboundGroup(sectionName, proxies) {
   const topLevel = selectorItems.filter((item) => !groupedCodes.has(item.code)).map(
     (item) => toOutbound(
       item,
-      item.code === legacyFastestCode ? _("Fastest") : void 0
+      item.code === legacyFastestCode ? _("Fastest") : item.code === sectionName + "-stable-out" ? _("Fastest stable server") : void 0
     )
   );
   const subgroups = feedGroups.map((item) => ({
@@ -1959,6 +1959,9 @@ async function getDashboardSections() {
         const outbound = proxies.find(
           (proxy) => proxy.code === `${section[".name"]}-urltest-out`
         );
+        const stable = proxies.find(
+          (proxy) => proxy.code === section[".name"] + "-stable-out"
+        );
         const outbounds = (outbound?.value?.all ?? []).map((code) => proxies.find((item) => item.code === code)).map((item) => ({
           code: item?.code || "",
           displayName: getProxyUrlName(
@@ -1980,6 +1983,15 @@ async function getDashboardSections() {
               type: outbound?.value?.type || "",
               selected: selector?.value?.now === outbound?.code
             },
+            ...stable ? [
+              {
+                code: stable.code,
+                displayName: _("Fastest stable server"),
+                latency: stable.value.history?.[0]?.delay || 0,
+                type: stable.value.type,
+                selected: selector?.value.now === stable.code
+              }
+            ] : [],
             ...outbounds
           ]
         };

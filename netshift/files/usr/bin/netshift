@@ -43,6 +43,7 @@ check_required_file "$NETSHIFT_LIB/lan.sh"
 check_required_file "$NETSHIFT_LIB/update_notice.sh"
 check_required_file "$NETSHIFT_LIB/snapshots.sh"
 check_required_file "$NETSHIFT_LIB/pinguard.sh"
+check_required_file "$NETSHIFT_LIB/stable_selection.sh"
 check_required_file "$NETSHIFT_LIB/dnsbench.sh"
 check_required_file "$NETSHIFT_LIB/subinfo.sh"
 check_required_file "$NETSHIFT_LIB/lint.sh"
@@ -75,6 +76,7 @@ check_required_file "$NETSHIFT_LIB/support.sh"
 . "$NETSHIFT_LIB/update_notice.sh"
 . "$NETSHIFT_LIB/snapshots.sh"
 . "$NETSHIFT_LIB/pinguard.sh"
+. "$NETSHIFT_LIB/stable_selection.sh"
 . "$NETSHIFT_LIB/dnsbench.sh"
 . "$NETSHIFT_LIB/lint.sh"
 . "$NETSHIFT_LIB/feedlist.sh"
@@ -1956,7 +1958,9 @@ monitor_sing_box() {
     local crash_count=0
     local backoff=0
     local snapshot_wait=0
-    local priority_last now
+    local priority_last now stable_config_generation generation
+    STABLE_SELECTION_DIR="$(mktemp -d)" || STABLE_SELECTION_DIR=""
+    trap '[ -z "$STABLE_SELECTION_DIR" ] || rm -rf "$STABLE_SELECTION_DIR"' EXIT
     local dont_touch_dhcp
 
     # Record our OWN pid (task-035): the monitor runs detached via setsid, so
@@ -1987,6 +1991,15 @@ monitor_sing_box() {
                 priority_check_sections
                 pin_guard_check_sections
                 failover_check_sections
+                if [ -n "$STABLE_SELECTION_DIR" ]; then
+                    config_get generation settings config_path
+                    generation="$(stat -c '%i:%Y' "$generation" 2>/dev/null)"
+                    if [ "$generation" != "$stable_config_generation" ]; then
+                        rm -f "$STABLE_SELECTION_DIR"/*.json
+                        stable_config_generation="$generation"
+                    fi
+                    stable_selection_cycle
+                fi
             fi
             continue
         fi
@@ -4974,7 +4987,9 @@ configure_outbound_handler() {
                 selector_outbounds="$(comma_string_to_json_array "$_member_outbound_tags,$urltest_tag")"
                 config="$(sing_box_cm_add_urltest_outbound "$config" "$urltest_tag" "$urltest_outbounds" \
                     "$urltest_testing_url" "$urltest_check_interval" "$urltest_tolerance")"
-                config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$urltest_tag" "true")"
+                local selector_default="$urltest_tag"
+                stable_selection_configure "$section" "$urltest_tag" "$urltest_outbounds"
+                config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$selector_default" "true")"
             fi
             ;;
         selector_text)
@@ -5027,7 +5042,9 @@ configure_outbound_handler() {
                 selector_outbounds="$(comma_string_to_json_array "$_member_outbound_tags,$urltest_tag")"
                 config="$(sing_box_cm_add_urltest_outbound "$config" "$urltest_tag" "$urltest_outbounds" \
                     "$urltest_testing_url" "$urltest_check_interval" "$urltest_tolerance")"
-                config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$urltest_tag" "true")"
+                local selector_default="$urltest_tag"
+                stable_selection_configure "$section" "$urltest_tag" "$urltest_outbounds"
+                config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$selector_default" "true")"
             fi
             ;;
         subscription)
@@ -5405,7 +5422,9 @@ configure_outbound_handler() {
                     fi
                     config="$(sing_box_cm_add_urltest_outbound "$config" "$urltest_tag" "$urltest_outbounds" \
                         "$urltest_testing_url" "$urltest_check_interval" "$urltest_tolerance")"
-                    config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$urltest_tag" "true")"
+                    selector_default="$urltest_tag"
+                    stable_selection_configure "$section" "$urltest_tag" "$urltest_outbounds"
+                    config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$selector_default" "true")"
                 fi
             fi
             ;;

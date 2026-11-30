@@ -1197,6 +1197,21 @@ function createSectionContent(section) {
   o = section.taboption(
     "subscription",
     form.Flag,
+    "stable_selection",
+    _("Fastest stable server"),
+    _(
+      "Prefer fast servers that respond reliably. Available for ungrouped lists of two to eight servers with list-order mode disabled.",
+    ),
+  );
+  o.default = "0";
+  o.rmempty = false;
+  o.depends({ connection_type: "proxy", proxy_config_type: "urltest" });
+  o.depends({ connection_type: "proxy", proxy_config_type: "urltest_text" });
+  o.depends({ connection_type: "proxy", proxy_config_type: "subscription" });
+
+  o = section.taboption(
+    "subscription",
+    form.Flag,
     "priority_mode",
     _("Prefer servers in list order"),
     _(

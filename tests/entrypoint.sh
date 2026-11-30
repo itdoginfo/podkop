@@ -17962,6 +17962,25 @@ CCEOF
 # The `latency_test_url` setting of clash_api, extracted verbatim from the bin:
 # default when absent, a configured http(s) URL is used, anything else falls back
 # to the default and says so in the log.
+test_stable_selection() {
+    header "Stable server selection"
+    local out
+    out="$(
+        . "$NETSHIFT_LIB_DIR/stable_selection.sh"
+        rank() { stable_selection_rank "$1" "$2" "$3" 20 | jq -r '.pick // "warmup"'; }
+        echo "warmup=$(rank '{"fast":[25,25],"steady":[55,55]}' '{"fast":25,"steady":55}' '')"
+        echo "steady=$(rank '{"fast":[25,25,0,25],"steady":[55,55,55,55]}' '{"fast":25,"steady":55}' 'fast')"
+        echo "faster=$(rank '{"fast":[25,25,25,25],"steady":[60,60,60,60]}' '{"fast":25,"steady":60}' 'steady')"
+        echo "no-flap=$(rank '{"fast":[25,25,25,25],"steady":[31,31,31,31]}' '{"fast":25,"steady":31}' 'steady')"
+        echo "common-outage=$(stable_selection_rank '{"fast":[25],"steady":[55]}' '{"fast":0,"steady":0}' 'fast' 20 | jq -c .)"
+    )"
+    expect_line "$out" "do not select from only three rounds" 'warmup=warmup'
+    expect_line "$out" "prefer steady 55ms to intermittent 25ms" 'steady=steady'
+    expect_line "$out" "select the faster server when equally reliable" 'faster=fast'
+    expect_line "$out" "retain the active server within the tolerance" 'no-flap=steady'
+    expect_line "$out" "a common outage does not poison the history" 'common-outage={"history":{"fast":[25],"steady":[55]},"pick":null}'
+}
+
 test_latency_url() {
     header "Latency test URL"
 
@@ -26601,6 +26620,7 @@ main() {
         domsep)      test_domain_separators ;;
         cachepersist) test_cache_persist ;;
         latencyurl)  test_latency_url ;;
+        stablesel)   test_stable_selection ;;
         geoip)       test_subscription_geoip ;;
         jq)          test_jq_helpers ;;
         cm)          test_config_manager ;;
