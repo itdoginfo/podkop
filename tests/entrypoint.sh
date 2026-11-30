@@ -19478,6 +19478,23 @@ test_lan_devices() {
             esac
         }
 
+        config_get() {
+            [ "$2.$3" = settings.source_network_interfaces ] || return 1
+            export "$1=br-lan br-guest br-missing"
+        }
+        ip() {
+            [ "$1 $2 $3 $4 $6 $7" = '-4 addr show dev scope global' ] || return 1
+            case "$5" in
+                br-lan) printf '    inet 192.168.1.1/24 scope global br-lan\n' ;;
+                br-guest) printf '    inet 192.168.10.1/24 scope global br-guest\n' ;;
+                *) return 1 ;;
+            esac
+        }
+        echo "guest=$(get_lan_info | jq -c .subnets)"
+        ip_in_lan 192.168.10.50 && echo 'guest-host=accepted'
+        ip_in_lan 5.23.104.2 || echo 'wan-host=excluded'
+        ip() { return 1; }
+
         echo "names=$(lan_network_names)"
         echo "subnets=$(lan_subnets | tr '\n' ' ')"
         for spec in "192.168.1.77:192.168.1.0/24" "192.168.2.1:192.168.1.0/24" "10.8.200.9:10.8.0.0/16" "0.0.0.0:0.0.0.0/0" "5.23.104.2:192.168.1.0/24"; do
@@ -19515,6 +19532,9 @@ test_lan_devices() {
 
     _lv() { expect_line "$out" "$1" "$2"; }
 
+    _lv "a selected guest interface outside the LAN zone is listed" 'guest=["10.8.0.0/16","192.168.1.0/24","192.168.10.0/24"]'
+    _lv "a selected guest address can be used for a lease" 'guest-host=accepted'
+    _lv "a WAN neighbor outside the selected interfaces stays excluded" 'wan-host=excluded'
     _lv "the lan zone gives the network" "names= lan"
     _lv "subnets are reported as network addresses" "subnets=10.8.0.0/16 192.168.1.0/24 "
     _lv "address inside a /24" "in[192.168.1.77,192.168.1.0/24]=yes"
