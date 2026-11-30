@@ -235,6 +235,12 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
           return {
             ...buildSubscriptionOutboundGroup(section['.name'], proxies),
             isSubscription: true,
+            ...(section.subscription_source_section
+              ? {
+                  subscriptionSourceSection:
+                    section.subscription_source_section,
+                }
+              : {}),
           };
         }
       }

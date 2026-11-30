@@ -360,9 +360,32 @@ $url"
     fi
 }
 
+# Reuse a single configured owner. Chains, self-references and disabled
+# owners are rejected so a consumer never falls back to stale local URLs.
+subscription_source_owner() {
+    local section="$1" owner nested kind connection disabled
+    config_get owner "$section" "subscription_source_section"
+    if [ -z "$owner" ]; then
+        printf '%s' "$section"
+        return 0
+    fi
+    case "$owner" in *[!A-Za-z0-9_]*) return 1 ;; esac
+    [ "$owner" != "$section" ] || return 1
+    config_get nested "$owner" "subscription_source_section"
+    config_get kind "$owner" "proxy_config_type"
+    config_get connection "$owner" "connection_type"
+    config_get_bool disabled "$owner" disabled 0
+    [ -z "$nested" ] && [ "$kind" = subscription ] && [ "$connection" = proxy ] && [ "$disabled" -eq 0 ] || return 1
+    printf '%s' "$owner"
+}
+
 get_subscription_urls_for_section() {
     local section="$1"
-    local scalar_url
+    local scalar_url source
+    config_get source "$section" "subscription_source_section"
+    if [ -n "$source" ]; then
+        section="$(subscription_source_owner "$section")" || return 1
+    fi
 
     SUBSCRIPTION_URLS_COLLECTED=""
     config_list_foreach "$section" "subscription_url" _collect_subscription_url_handler
@@ -1048,6 +1071,10 @@ prepare_subscription_cache_for_startup() {
     local subscription_json_path subscription_url_cache_path
     local service_proxy_address had_usable_cache cache_needs_refresh
     local _download_lists_via_proxy section_any_usable url_count
+
+    local shared_source
+    config_get shared_source "$section" "subscription_source_section"
+    [ -z "$shared_source" ] || return 0
 
     config_get connection_type "$section" "connection_type"
     [ "$connection_type" = "proxy" ] || return 0
@@ -3166,6 +3193,10 @@ _collect_subscription_update_interval() {
     local section="$1"
     local connection_type proxy_config_type subscription_update_interval configured_interval ignored_update_time
 
+    local shared_source
+    config_get shared_source "$section" "subscription_source_section"
+    [ -z "$shared_source" ] || return 0
+
     config_get connection_type "$section" "connection_type"
     [ "$connection_type" = "proxy" ] || return 0
 
@@ -3625,6 +3656,10 @@ subscription_update_unlocked() {
     _subscription_section_selected() {
         local section="$1"
         local connection_type proxy_config_type subscription_update_interval
+
+        local shared_source
+        config_get shared_source "$section" "subscription_source_section"
+        [ -z "$shared_source" ] || return 1
 
         config_get connection_type "$section" "connection_type"
         [ "$connection_type" = "proxy" ] || return 1
@@ -4204,7 +4239,15 @@ subscription_update_feed_worker() {
         fi
     fi
 
-    subscription_update "" "" "$section" "$target_url"
+    local source_section owner_section="$section"
+    config_get source_section "$section" "subscription_source_section"
+    if [ -n "$source_section" ]; then
+        owner_section="$(subscription_source_owner "$section")" || {
+            jq -nc '{success:false,message:"The shared subscription source is unavailable"}'
+            return 1
+        }
+    fi
+    subscription_update "" "" "$owner_section" "$target_url"
     update_rc=$?
 
     if [ -n "$feed" ]; then
@@ -5129,11 +5172,20 @@ configure_outbound_handler() {
                 log "Subscription parameter filter enabled for section '$section': $SUBSCRIPTION_PARAM_FILTER" "debug"
             fi
 
+            local cache_owner="$section" shared_source
+            config_get shared_source "$section" "subscription_source_section"
+            if [ -n "$shared_source" ]; then
+                cache_owner="$(subscription_source_owner "$section")" || {
+                    log "Invalid shared subscription source '$shared_source' for section '$section'" "warn"
+                    mark_section_outbound_unavailable "$section"
+                    return 0
+                }
+            fi
             mkdir -p "$TMP_SUBSCRIPTION_FOLDER"
             ensure_subscription_cache_dir || true
             migrate_subscription_cache_from_tmp
             # Always hash per URL; reap any stale legacy bare-"${section}.<ext>".
-            reap_legacy_subscription_cache_files "$section"
+            [ "$cache_owner" != "$section" ] || reap_legacy_subscription_cache_files "$section"
 
             subscription_urls_tmp="$(mktemp "${TMPDIR:-/tmp}/netshift-cfg-urls.XXXXXX")" || {
                 log "Failed to enumerate subscription URLs for section '$section'. Aborted." "fatal"
@@ -5150,7 +5202,7 @@ configure_outbound_handler() {
                 mark_section_without_links "$section" "subscription URL (subscription_url)"
                 return 0
             fi
-            reap_orphan_subscription_cache_files "$section" "$subscription_urls_tmp"
+            [ "$cache_owner" != "$section" ] || reap_orphan_subscription_cache_files "$section" "$subscription_urls_tmp"
 
             log "Section '$section' has $subscription_url_count subscription feed(s)" "debug"
 
@@ -5158,6 +5210,7 @@ configure_outbound_handler() {
             # Each URL is downloaded/validated/normalized into its own per-URL
             # cache. One dead/empty feed must NOT abort the others.
             while IFS= read -r subscription_url || [ -n "$subscription_url" ]; do
+                [ "$cache_owner" = "$section" ] || break
                 [ -n "$subscription_url" ] || continue
                 urlhash="$(get_subscription_url_hash "$subscription_url")"
                 subscription_json_path="$(get_subscription_json_path "$section" "$urlhash")"
@@ -5212,7 +5265,7 @@ configure_outbound_handler() {
                 exit 1
             }
             printf '%s' '{"outbounds":[]}' > "$merged_json_path"
-            subscription_merge_section_feeds "$section" "$subscription_urls_tmp" "$merged_json_path"
+            subscription_merge_section_feeds "$cache_owner" "$subscription_urls_tmp" "$merged_json_path"
             usable_feed_count="$SUBSCRIPTION_USABLE_FEED_COUNT"
             subscription_feed_names_json="$SUBSCRIPTION_FEED_NAMES_JSON"
             subscription_feed_hashes_json="$SUBSCRIPTION_FEED_HASHES_JSON"

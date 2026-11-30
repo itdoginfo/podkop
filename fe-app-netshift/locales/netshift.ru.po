@@ -2323,3 +2323,12 @@ msgstr "Назад"
 
 msgid "Apply changes"
 msgstr "Применить изменения"
+
+msgid "Reuse subscription from section"
+msgstr "Использовать подписку из секции"
+
+msgid "Enter the name of another enabled subscription section. It downloads the feeds, and this section applies its own filters."
+msgstr "Укажите имя другой включённой секции с подпиской. Она загружает источники, а эта секция применяет свои фильтры."
+
+msgid "Enter the name of another subscription section"
+msgstr "Укажите имя другой секции с подпиской"

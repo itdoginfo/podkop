@@ -132,6 +132,7 @@ export namespace NetShift {
     // refresh the section (or one of its feeds) after a click.
     isSubscription?: boolean;
     sectionName?: string;
+    subscriptionSourceSection?: string;
   }
 
   export interface ConfigProxyUrlTestSection {
@@ -174,6 +175,7 @@ export namespace NetShift {
     connection_type: 'proxy';
     proxy_config_type: 'subscription';
     subscription_url: string[];
+    subscription_source_section?: string;
     subscription_format_preference?: 'auto' | 'xray' | 'singbox';
     subscription_update_interval?: string;
     subscription_update_time?: string;

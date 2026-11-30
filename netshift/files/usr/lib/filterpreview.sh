@@ -92,7 +92,9 @@ _preview_subscription_filter_run() {
         exclude_json="$(build_subscription_filter_json "$section" "subscription_filter_exclude_keywords" "subscription_filter_exclude_countries")"
         SUBSCRIPTION_PARAM_FILTER="$(build_subscription_param_filter_json "$section")"
         get_subscription_urls_for_section "$section" > "$urls_file"
-        subscription_merge_section_feeds "$section" "$urls_file" "$merged_file"
+        local cache_owner
+        cache_owner="$(subscription_source_owner "$section")" || exit 3
+        subscription_merge_section_feeds "$cache_owner" "$urls_file" "$merged_file"
         [ "$SUBSCRIPTION_USABLE_FEED_COUNT" -gt 0 ] || exit 3
         feed_total="$(jq -r '.outbounds | length' "$merged_file" 2> /dev/null)"
         # the flags the real start puts in front of the names (the country filters match them),

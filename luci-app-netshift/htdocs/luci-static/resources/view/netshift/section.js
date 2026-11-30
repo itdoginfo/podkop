@@ -302,6 +302,25 @@ function createSectionContent(section) {
 
   o = section.taboption(
     "subscription",
+    form.Value,
+    "subscription_source_section",
+    _("Reuse subscription from section"),
+    _(
+      "Enter the name of another enabled subscription section. It downloads the feeds, and this section applies its own filters.",
+    ),
+  );
+  o.rmempty = true;
+  o.depends({ connection_type: "proxy", proxy_config_type: "subscription" });
+  o.validate = function (sectionId, value) {
+    if (!value) return true;
+    if (value === sectionId || !/^[A-Za-z0-9_]+$/.test(value)) {
+      return _("Enter the name of another subscription section");
+    }
+    return true;
+  };
+
+  o = section.taboption(
+    "subscription",
     form.DynamicList,
     "subscription_url",
     _("Subscription URLs"),

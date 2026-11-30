@@ -1999,7 +1999,10 @@ async function getDashboardSections() {
       if (section.proxy_config_type === "subscription") {
         return {
           ...buildSubscriptionOutboundGroup(section[".name"], proxies),
-          isSubscription: true
+          isSubscription: true,
+          ...section.subscription_source_section ? {
+            subscriptionSourceSection: section.subscription_source_section
+          } : {}
         };
       }
     }
@@ -3876,7 +3879,7 @@ function sortOutboundsByLatency(outbounds) {
 // src/helpers/subscriptionInfo.ts
 var asNumberOrNull = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
 function subscriptionInfoOf(info, section) {
-  return info[section.displayName] ?? [];
+  return info[section.subscriptionSourceSection || section.displayName] ?? [];
 }
 function parseSubscriptionInfo(stdout) {
   let data = stdout;

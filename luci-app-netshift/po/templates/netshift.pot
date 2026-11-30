@@ -3286,3 +3286,12 @@ msgstr ""
 
 msgid "Apply changes"
 msgstr ""
+
+msgid "Reuse subscription from section"
+msgstr ""
+
+msgid "Enter the name of another enabled subscription section. It downloads the feeds, and this section applies its own filters."
+msgstr ""
+
+msgid "Enter the name of another subscription section"
+msgstr ""

@@ -21,9 +21,9 @@ const asNumberOrNull = (value: unknown): number | null =>
 // displayName of a section; its code is the tag of the selector outbound (main-out).
 export function subscriptionInfoOf(
   info: SubscriptionInfoBySection,
-  section: { displayName: string },
+  section: { displayName: string; subscriptionSourceSection?: string },
 ): SubscriptionInfo[] {
-  return info[section.displayName] ?? [];
+  return info[section.subscriptionSourceSection || section.displayName] ?? [];
 }
 
 export function parseSubscriptionInfo(
