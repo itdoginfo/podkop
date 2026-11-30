@@ -6170,6 +6170,8 @@ config_get() {
 
 # Extract the worker VERBATIM from the shipped bin (column-0 opener → column-0 '}').
 eval "$(awk '/^subscription_clear_cache_and_redownload\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "BIN_PATH")"
+eval "$(awk '/^restore_subscription_clear_backup\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "BIN_PATH")"
+eval "$(awk '/^subscription_update_lock_process_start\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "BIN_PATH")"
 eval "$(awk '/^recover_interrupted_subscription_clear\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "BIN_PATH")"
 eval "$(awk '/^ensure_subscription_cache_dir\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "BIN_PATH")"
 eval "$(awk '/^foreach_active_section\(\) \{/{p=1} p{print} p&&/^\}/{exit}' "BIN_PATH")"
@@ -6332,6 +6334,21 @@ if recover_interrupted_subscription_clear && [ "$(ls -1 "$SUBSCRIPTION_CACHE_FOL
     echo 'cc-case4-interrupted-clear-restored:OK'
 else
     echo 'cc-case4-interrupted-clear-restored:FAIL'
+fi
+
+mkdir -p "$SUBSCRIPTION_CACHE_FOLDER/.clear.interrupted"
+for suffix in json url; do
+    name="sec1.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.$suffix"
+    printf 'OLD' > "$SUBSCRIPTION_CACHE_FOLDER/.clear.interrupted/$name"
+    printf 'NEW' > "$SUBSCRIPTION_CACHE_FOLDER/$name"
+done
+if ensure_subscription_cache_dir &&
+    [ ! -d "$SUBSCRIPTION_CACHE_FOLDER/.clear.interrupted" ] &&
+    [ "$(cat "$SUBSCRIPTION_CACHE_FOLDER"/sec1.*.json)" = NEW ] &&
+    [ "$(cat "$SUBSCRIPTION_CACHE_FOLDER"/sec1.*.url)" = NEW ]; then
+    echo 'cc-case4-interrupted-clear-keeps-new-content:OK'
+else
+    echo 'cc-case4-interrupted-clear-keeps-new-content:FAIL'
 fi
 
 # ── CASE 5: guarded delete — empty constant can NEVER `rm -f /*` ─────
@@ -6760,7 +6777,7 @@ for fn in sing_box_get_unique_outbound_tag sing_box_build_subscription_feed_grou
           subscription_url_cache_matches subscription_cache_is_usable \
           prepare_subscription_cache_for_startup reap_orphan_subscription_cache_files \
           wait_for_subscription_connectivity download_subscription_into_cache \
-          ensure_subscription_cache_dir recover_interrupted_subscription_clear get_subscription_user_agent_cache_path \
+          ensure_subscription_cache_dir recover_interrupted_subscription_clear restore_subscription_clear_backup get_subscription_user_agent_cache_path \
           get_subscription_rejected_cache_path; do
     eval "$(awk -v f="$fn" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "BIN_PATH")"
 done
@@ -9593,7 +9610,7 @@ for fn in is_valid_subscription_update_time \
           sync_subscription_cron_jobs \
           remove_cron_job \
           foreach_active_section _active_section_dispatch section_is_disabled \
-          subscription_update subscription_update_unlocked recover_interrupted_subscription_clear \
+          subscription_update subscription_update_unlocked recover_interrupted_subscription_clear restore_subscription_clear_backup \
           subscription_update_lock_process_start subscription_update_lock_take_over           subscription_update_lock_owner_alive subscription_update_lock_acquire \
           subscription_update_lock_release subscription_update_worker_result \
           get_subscription_feed_display_name \
@@ -14886,6 +14903,7 @@ fi
 eval "$(extract subscription_update)"
 eval "$(extract subscription_update_unlocked)"
 eval "$(extract recover_interrupted_subscription_clear)"
+eval "$(extract restore_subscription_clear_backup)"
 eval "$(extract subscription_update_lock_owner_alive)"
 eval "$(extract subscription_update_lock_acquire)"
 eval "$(extract subscription_update_lock_release)"
@@ -26241,7 +26259,7 @@ NETSHIFT_LIB="LIB_DIR_PLACEHOLDER"
 . "LIB_DIR_PLACEHOLDER/sing_box_config_facade.sh"
 get_outbound_tag_by_section() { printf '%s-out' "$1"; }
 for fn in download_subscription_into_cache fetch_subscription_candidate ensure_subscription_cache_dir \
-          recover_interrupted_subscription_clear get_subscription_user_agent_cache_path get_subscription_rejected_cache_path \
+          recover_interrupted_subscription_clear restore_subscription_clear_backup get_subscription_user_agent_cache_path get_subscription_rejected_cache_path \
           subscription_url_cache_matches; do
     eval "$(awk -v f="$fn" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "BIN_PATH_PLACEHOLDER")"
 done
