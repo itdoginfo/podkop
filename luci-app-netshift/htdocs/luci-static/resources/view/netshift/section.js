@@ -1531,7 +1531,7 @@ function createSectionContent(section) {
     "reality_mlkem",
     _("Reality: post-quantum key share (X25519MLKEM768)"),
     _(
-      "Required by REALITY servers on Xray-core 26.9.8 or newer, which reject clients without it. Older servers may fail the handshake, so keep it off for them. Needs sing-box-extended 2.7.2 or newer and the chrome fingerprint; ignored on other cores",
+      "Required by REALITY servers on Xray-core 26.9.8 or newer, which reject clients without it. Older servers may fail the handshake, so keep it off for them. Needs sing-box-extended 2.7.2 or newer and a chrome, firefox or safari fingerprint; ignored on other cores",
     ),
   );
   o.default = "0";

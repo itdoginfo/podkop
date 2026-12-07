@@ -1574,8 +1574,8 @@ msgstr "Отчёт для поддержки"
 msgid "Require a login for the Mixed Proxy"
 msgstr "Требовать логин для Mixed Proxy"
 
-msgid "Required by REALITY servers on Xray-core 26.9.8 or newer, which reject clients without it. Older servers may fail the handshake, so keep it off for them. Needs sing-box-extended 2.7.2 or newer and the chrome fingerprint; ignored on other cores"
-msgstr "Требуется серверами REALITY на Xray-core 26.9.8 и новее, которые отклоняют клиентов без него. На более старых серверах рукопожатие может не пройти, поэтому для них опцию лучше не включать. Требуется sing-box-extended 2.7.2 или новее и отпечаток chrome; на других ядрах игнорируется."
+msgid "Required by REALITY servers on Xray-core 26.9.8 or newer, which reject clients without it. Older servers may fail the handshake, so keep it off for them. Needs sing-box-extended 2.7.2 or newer and a chrome, firefox or safari fingerprint; ignored on other cores"
+msgstr "Требуется серверами REALITY на Xray-core 26.9.8 и новее, которые отклоняют клиентов без него. На более старых серверах рукопожатие может не пройти, поэтому для них опцию лучше не включать. Требуется sing-box-extended 2.7.2 или новее и отпечаток chrome, firefox или safari; на других ядрах игнорируется."
 
 msgid "Resolve real IP for routing"
 msgstr "Разрешение реальных IP-адресов"
