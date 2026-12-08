@@ -11616,34 +11616,22 @@ SUBEOF
         echo "seam-stock-on:$(seam 1.13.14 1)"
         echo "seam-old-extended-on:$(seam 1.14.0-extended-2.7.1 1)"
 
-        # fp other than chrome: the option would be a silent no-op, so it is warned about.
+        # The field does not depend on the fingerprint: the core only stops filtering
+        # the key share, and firefox/safari carry it as well as chrome.
         LINK_F='vless://11111111-2222-3333-4444-555555555555@r.example.com:443?encryption=none&flow=xtls-rprx-vision&fp=firefox&pbk=jNXHt1yRo0vDuchQlIP6Z0ZvjT3KtzVI-T4E7RoLJS0&security=reality&sid=0123abcd&sni=r.example.com&type=tcp'
         LINK_N='vless://11111111-2222-3333-4444-555555555555@r.example.com:443?encryption=none&flow=xtls-rprx-vision&pbk=jNXHt1yRo0vDuchQlIP6Z0ZvjT3KtzVI-T4E7RoLJS0&security=reality&sid=0123abcd&sni=r.example.com&type=tcp'
         NETSHIFT_REALITY_MLKEM=1
         : > "$RM_LOG"
-        sing_box_cf_add_proxy_outbound "$base" r "$LINK_R" 0 > /dev/null
-        grep -q "key share is only sent with fp=chrome" "$RM_LOG" && echo "fp-chrome-silent:no" || echo "fp-chrome-silent:yes"
+        echo "link-fp-firefox-field:$(mlk "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_F" 0)")"
+        echo "link-fp-firefox-silent:$([ -s "$RM_LOG" ] && echo no || echo yes)"
         : > "$RM_LOG"
-        sing_box_cf_add_proxy_outbound "$base" r "$LINK_F" 0 > /dev/null
-        grep -q "key share is only sent with fp=chrome" "$RM_LOG" && echo "fp-other-warned:yes" || echo "fp-other-warned:no"
+        echo "link-no-fp-field:$(mlk "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_N" 0)")"
+        echo "link-no-fp-silent:$([ -s "$RM_LOG" ] && echo no || echo yes)"
         NETSHIFT_REALITY_MLKEM=0
-        : > "$RM_LOG"
-        sing_box_cf_add_proxy_outbound "$base" r "$LINK_F" 0 > /dev/null
-        grep -q "key share is only sent with fp=chrome" "$RM_LOG" && echo "fp-other-off-silent:no" || echo "fp-other-off-silent:yes"
+        echo "link-fp-firefox-off:$(mlk "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_F" 0)")"
 
-        # A link that does not use the chrome fingerprint never gets the field (the
-        # core could reject it next to another fingerprint), and the log says so.
-        NETSHIFT_REALITY_MLKEM=1
-        : > "$RM_LOG"
-        echo "link-fp-other-no-field:$(mlk "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_F" 0)")"
-        grep -q "has fingerprint 'firefox': the X25519MLKEM768 key share is only sent with fp=chrome, so it is not added for this link" "$RM_LOG" && echo "link-fp-other-says-so:yes" || echo "link-fp-other-says-so:no"
-        : > "$RM_LOG"
-        echo "link-no-fp-no-field:$(mlk "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_N" 0)")"
-        grep -q "has no fingerprint: the X25519MLKEM768 key share is only sent with fp=chrome, so it is not added for this link" "$RM_LOG" && echo "link-no-fp-says-so:yes" || echo "link-no-fp-says-so:no"
-
-        # Subscription nodes: only chrome nodes get the field; a field that is already
-        # there (provider's sing-box config) is removed from every other Reality
-        # node, also when the node carries no `enabled` key or a string value.
+        # Subscription nodes: every enabled Reality node gets the field whatever its
+        # fingerprint; a node with no `enabled` key or a string value loses it.
         SUBJ3="/tmp/netshift-realitymlkem-sub3-$$.json"
         cat > "$SUBJ3" << 'SUBEOF'
 {"outbounds":[
@@ -11707,8 +11695,7 @@ SUBEOF
 
         # ── The link's own hint: support-x25519mlkem768 (3x-ui share links) ──
         # true/1 asks for the key share without the section option, false/0
-        # refuses it even with the option on; the core gate and the fp=chrome
-        # rule still apply, and a core that cannot send it says so in the log.
+        # refuses it even with the option on; the core gate still applies, and a core that cannot send it says so in the log.
         LINK_H="$LINK_R&support-x25519mlkem768=true"
         LINK_H1="$LINK_R&support-x25519mlkem768=1"
         LINK_HF="$LINK_R&support-x25519mlkem768=false"
@@ -11737,7 +11724,6 @@ SUBEOF
         echo "hint-false-stock-silent:$([ -s "$RM_LOG" ] && echo no || echo yes)"
         echo "hint-invalid:$(hint 1.14.1-extended-2.7.2 '' "$LINK_HX")"
         echo "hint-true-fp-other:$(hint 1.14.1-extended-2.7.2 '' "$LINK_HFP")"
-        grep -q "key share is only sent with fp=chrome" "$RM_LOG" && echo "hint-true-fp-other-warned:yes" || echo "hint-true-fp-other-warned:no"
         echo "hint-absent-option-off:$(hint 1.14.1-extended-2.7.2 '' "$LINK_R")"
         echo "hint-absent-option-on:$(hint 1.14.1-extended-2.7.2 1 "$LINK_R")"
         # A hint on a plain TLS link is meaningless and changes nothing.
@@ -11811,17 +11797,15 @@ SUBEOF
     _rm_check "seam: option off leaves the outbound without it" "seam-lite-off:absent"
     _rm_check "seam: stock core leaves the outbound without it" "seam-stock-on:absent"
     _rm_check "seam: extended 2.7.1 leaves the outbound without it" "seam-old-extended-on:absent"
-    _rm_check "fp=chrome: no warning" "fp-chrome-silent:yes"
-    _rm_check "fp other than chrome: warned about" "fp-other-warned:yes"
-    _rm_check "fp other than chrome with the option off: silent" "fp-other-off-silent:yes"
-    _rm_check "a link with another fingerprint gets no field" "link-fp-other-no-field:absent"
-    _rm_check "...and the log says why" "link-fp-other-says-so:yes"
-    _rm_check "a link without a fingerprint gets no field" "link-no-fp-no-field:absent"
-    _rm_check "...and the log says why (no fingerprint)" "link-no-fp-says-so:yes"
-    _rm_check "subscription, option on: only the chrome node has the field" "batch-fp-on:true,absent,absent,absent,absent"
-    _rm_check "subscription, option off: the field is removed from every Reality node" "batch-fp-off:absent,absent,absent,absent,absent"
+    _rm_check "a firefox link gets the field" "link-fp-firefox-field:true"
+    _rm_check "...without a warning" "link-fp-firefox-silent:yes"
+    _rm_check "a link without a fingerprint gets the field" "link-no-fp-field:true"
+    _rm_check "...without a warning" "link-no-fp-silent:yes"
+    _rm_check "a firefox link with the option off: no field" "link-fp-firefox-off:absent"
+    _rm_check "subscription, option on: every enabled Reality node has the field" "batch-fp-on:true,true,true,absent,absent"
+    _rm_check "subscription, option off: only a cached true stays" "batch-fp-off:absent,true,absent,absent,absent"
     _rm_check "subscription: a scalar tls/utls node does not abort the batch (option off)" "batch-scalar-tls-0:count=3 chrome=absent scalar-utls=absent"
-    _rm_check "subscription: a scalar tls/utls node does not abort the batch (option on)" "batch-scalar-tls-1:count=3 chrome=true scalar-utls=absent"
+    _rm_check "subscription: a scalar tls/utls node does not abort the batch (option on)" "batch-scalar-tls-1:count=3 chrome=true scalar-utls=true"
     _rm_check "the core version is resolved once for several sections" "version-resolved-once:1/1"
     _rm_check "option on a non-proxy section: off, with a warning" "gate-not-proxy:0"
     _rm_check "...warned" "gate-not-proxy-warned:yes"
@@ -11841,8 +11825,7 @@ SUBEOF
     _rm_check "link hint =false on stock sing-box: no field" "hint-false-stock:absent"
     _rm_check "...and no warning" "hint-false-stock-silent:yes"
     _rm_check "link hint with an unknown value: ignored" "hint-invalid:absent"
-    _rm_check "link hint =true with another fingerprint: no field" "hint-true-fp-other:absent"
-    _rm_check "...and the fp warning" "hint-true-fp-other-warned:yes"
+    _rm_check "link hint =true with a firefox fingerprint: the field" "hint-true-fp-other:true"
     _rm_check "no hint, option off: unchanged (no field)" "hint-absent-option-off:absent"
     _rm_check "no hint, option on: unchanged (field)" "hint-absent-option-on:true"
     _rm_check "link hint on a plain TLS link: untouched" "hint-tls-untouched:absent"

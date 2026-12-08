@@ -718,18 +718,10 @@ _add_outbound_security() {
                 fi
             fi
         fi
-        if [ "$want_mlkem" = 1 ]; then
-            if [ "$fingerprint" = "chrome" ]; then
-                reality_mlkem="true"
-            else
-                # The key share is only sent with the chrome fingerprint. A core that
-                # rejects the field next to another one would fail the whole config,
-                # so the field is not written at all for such a link.
-                local fp_desc="no fingerprint"
-                [ -n "$fingerprint" ] && fp_desc="fingerprint '$fingerprint'"
-                log "reality_mlkem is on, but the link for '$outbound_tag' has $fp_desc: the X25519MLKEM768 key share is only sent with fp=chrome, so it is not added for this link" "warn"
-            fi
-        fi
+        # The field only turns off the core's filter of the X25519MLKEM768 key share;
+        # whether the share is there is up to the uTLS fingerprint (chrome, firefox
+        # and safari carry it; an empty one means chrome), so no fingerprint is checked.
+        [ "$want_mlkem" = 1 ] && reality_mlkem="true"
 
         config=$(
             sing_box_cm_set_tls_for_outbound \
@@ -1205,7 +1197,7 @@ sing_box_cf_prepare_subscription_batch() {
                 outbound: (
                     $ob | del(.tag) | del(.remark) | del(.[$feed_key]) | . + {tag: $tag}
                     # Reality nodes and the X25519MLKEM768 key share (Xray-core >= 26.9.8
-                    # servers), on a chrome-fingerprint node only:
+                    # servers), whatever the fingerprint:
                     #   - an explicit `false` (link hint support-x25519mlkem768=false, or
                     #     the provider config) is kept: the server refuses the share;
                     #   - the section option sets `true`;
@@ -1217,7 +1209,6 @@ sing_box_cf_prepare_subscription_batch() {
                     | if ((.tls | type) == "object") and ((.tls.reality | type) == "object")
                       then (if $reality_mlkem_core
                                 and ((.tls.reality.enabled // false) == true)
-                                and (((.tls.utls | type) == "object") and ((.tls.utls.fingerprint // "") == "chrome"))
                             then (if (.tls.reality.support_x25519mlkem768 == false) then .
                                   elif ($reality_mlkem or (.tls.reality.support_x25519mlkem768 == true))
                                   then .tls.reality.support_x25519mlkem768 = true
