@@ -22,13 +22,21 @@ import { runSectionsCheck } from './checks/runSectionsCheck';
 import { getPodkopVersionRow } from './helpers/getPodkopVersionRow';
 
 async function fetchSystemInfo() {
-  const systemInfo = await PodkopShellMethods.getSystemInfo();
+  const [systemInfo, subscriptionInfo] = await Promise.all([
+    PodkopShellMethods.getSystemInfo(),
+    PodkopShellMethods.getSubscriptionInfo(),
+  ]);
+
+  const hwid = subscriptionInfo.success
+    ? subscriptionInfo.data.default_hwid
+    : _('unknown');
 
   if (systemInfo.success) {
     store.set({
       diagnosticsSystemInfo: {
         loading: false,
         ...systemInfo.data,
+        hwid,
       },
     });
   } else {
@@ -41,6 +49,7 @@ async function fetchSystemInfo() {
         sing_box_version: _('unknown'),
         openwrt_version: _('unknown'),
         device_model: _('unknown'),
+        hwid,
       },
     });
   }
@@ -314,6 +323,57 @@ async function handleShowSingBoxConfig() {
   }
 }
 
+async function handleUpdateSubscriptions() {
+  const diagnosticsActions = store.get().diagnosticsActions;
+  store.set({
+    diagnosticsActions: {
+      ...diagnosticsActions,
+      updateSubscriptions: { loading: true },
+    },
+  });
+
+  try {
+    const res = await PodkopShellMethods.subscriptionUpdate();
+
+    if (res.success && typeof res.data === 'object' && res.data !== null) {
+      const { total, updated, unchanged, failed } = res.data;
+      if (total === 0) {
+        showToast(_('No subscription sections configured'));
+      } else if (failed > 0) {
+        showToast(
+          _('Subscriptions update finished with errors: %d failed').format(
+            failed,
+          ),
+          'error',
+        );
+      } else if (updated > 0) {
+        showToast(
+          _('Subscriptions updated: %d changed, %d unchanged').format(
+            updated,
+            unchanged,
+          ),
+        );
+      } else {
+        showToast(_('Subscriptions are already up to date'));
+      }
+      await fetchServicesInfo();
+    } else {
+      logger.error('[DIAGNOSTIC]', 'handleUpdateSubscriptions - e', res);
+      showToast(_('Failed to execute!'), 'error');
+    }
+  } catch (e) {
+    logger.error('[DIAGNOSTIC]', 'handleUpdateSubscriptions - e', e);
+    showToast(_('Failed to execute!'), 'error');
+  } finally {
+    store.set({
+      diagnosticsActions: {
+        ...store.get().diagnosticsActions,
+        updateSubscriptions: { loading: false },
+      },
+    });
+  }
+}
+
 function renderWikiDisclaimerWidget() {
   const diagnosticsChecks = store.get().diagnosticsChecks;
 
@@ -402,6 +462,12 @@ function renderDiagnosticAvailableActionsWidget() {
       onClick: handleShowSingBoxConfig,
       disabled: atLeastOneServiceCommandLoading,
     },
+    updateSubscriptions: {
+      loading: diagnosticsActions.updateSubscriptions.loading,
+      visible: true,
+      onClick: handleUpdateSubscriptions,
+      disabled: atLeastOneServiceCommandLoading,
+    },
   });
 
   return preserveScrollForPage(() => {
@@ -433,6 +499,10 @@ function renderDiagnosticSystemInfoWidget() {
       {
         key: 'Device',
         value: diagnosticsSystemInfo.device_model,
+      },
+      {
+        key: 'HWID',
+        value: diagnosticsSystemInfo.hwid || _('unknown'),
       },
     ],
   });

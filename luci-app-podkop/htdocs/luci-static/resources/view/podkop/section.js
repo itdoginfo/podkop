@@ -26,6 +26,7 @@ function createSectionContent(section, singBoxFeatures = []) {
   o.value("url", _("Connection URL"));
   o.value("selector", _("Selector"));
   o.value("urltest", _("URLTest"));
+  o.value("subscription", _("Subscription"));
   o.value("outbound", _("Outbound Config"));
   o.default = "url";
   o.depends("connection_type", "proxy");
@@ -153,6 +154,70 @@ function createSectionContent(section, singBoxFeatures = []) {
   }
 
   o = section.option(
+    form.Value,
+    "subscription_url",
+    _("Subscription URL"),
+    _(
+      "HTTP/HTTPS URL of the proxy subscription (Base64/plain links or sing-box JSON)",
+    ),
+  );
+  o.placeholder = "https://example.com/sub/...";
+  o.depends("proxy_config_type", "subscription");
+  o.rmempty = false;
+  o.validate = function (section_id, value) {
+    if (!value || value.length === 0) {
+      return true;
+    }
+
+    const validation = main.validateUrl(value);
+
+    if (validation.valid) {
+      return true;
+    }
+
+    return validation.message;
+  };
+
+  o = section.option(
+    form.ListValue,
+    "subscription_mode",
+    _("Subscription Mode"),
+    _("Select how servers from the subscription are chosen"),
+  );
+  o.value("urltest", _("URLTest (auto fastest + manual)"));
+  o.value("selector", _("Selector (manual)"));
+  o.default = "urltest";
+  o.rmempty = false;
+  o.depends("proxy_config_type", "subscription");
+
+  o = section.option(
+    form.Value,
+    "subscription_hwid",
+    _("Custom HWID (X-HWID)"),
+    _(
+      "Optional. Leave empty to automatically generate a stable HWID from router hardware",
+    ),
+  );
+  o.placeholder = _("Auto-generated from router");
+  o.rmempty = true;
+  o.depends("proxy_config_type", "subscription");
+
+  o = section.option(
+    form.Value,
+    "subscription_user_agent",
+    _("User-Agent"),
+    _(
+      "Optional. Leave empty to use sing-box/<version>. Override if your provider requires a specific client User-Agent (e.g. Happ)",
+    ),
+  );
+  o.value("", _("Auto (sing-box)"));
+  o.value("Happ/3.7.0", "Happ/3.7.0");
+  o.value("v2rayN/7.10", "v2rayN/7.10");
+  o.value("HiddifyNext/2.5.7", "HiddifyNext/2.5.7");
+  o.rmempty = true;
+  o.depends("proxy_config_type", "subscription");
+
+  o = section.option(
     form.ListValue,
     "urltest_check_interval",
     _("URLTest Check Interval"),
@@ -164,6 +229,7 @@ function createSectionContent(section, singBoxFeatures = []) {
   o.value("5m", _("Every 5 minutes"));
   o.default = "3m";
   o.depends("proxy_config_type", "urltest");
+  o.depends({ proxy_config_type: "subscription", subscription_mode: "urltest" });
 
   o = section.option(
     form.Value,
@@ -174,6 +240,7 @@ function createSectionContent(section, singBoxFeatures = []) {
   o.default = "50";
   o.rmempty = false;
   o.depends("proxy_config_type", "urltest");
+  o.depends({ proxy_config_type: "subscription", subscription_mode: "urltest" });
   o.validate = function (section_id, value) {
     if (!value || value.length === 0) {
       return true;
@@ -201,6 +268,7 @@ function createSectionContent(section, singBoxFeatures = []) {
   o.default = "https://www.gstatic.com/generate_204";
   o.rmempty = false;
   o.depends("proxy_config_type", "urltest");
+  o.depends({ proxy_config_type: "subscription", subscription_mode: "urltest" });
 
   o.validate = function (section_id, value) {
     if (!value || value.length === 0) {
@@ -228,6 +296,7 @@ function createSectionContent(section, singBoxFeatures = []) {
     o.value("custom", _("Custom URL"));
     o.default = "default";
     o.depends("proxy_config_type", "urltest");
+    o.depends({ proxy_config_type: "subscription", subscription_mode: "urltest" });
 
     o = section.option(
       form.Value,
@@ -241,6 +310,11 @@ function createSectionContent(section, singBoxFeatures = []) {
     o.default = "https://speed.cloudflare.com/__down?bytes=65536";
     o.rmempty = false;
     o.depends({ proxy_config_type: "urltest", urltest_download_check: "custom" });
+    o.depends({
+      proxy_config_type: "subscription",
+      subscription_mode: "urltest",
+      urltest_download_check: "custom",
+    });
 
     o.validate = function (section_id, value) {
       if (!value || value.length === 0) {

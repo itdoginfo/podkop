@@ -67,8 +67,11 @@ function validateUrl(url, protocols = ["http:", "https:"]) {
       valid: false,
       message: _("URL must use one of the following protocols:") + " " + protocols.join(", ")
     };
+  const ipv4Octet = "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
+  const ipv4Host = `(?:${ipv4Octet}\\.){3}${ipv4Octet}`;
+  const domainHost = "(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}";
   const regex = new RegExp(
-    `^(?:${protocols.map((p) => p.replace(":", "")).join("|")})://(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/[^\\s]*)?$`
+    `^(?:${protocols.map((p) => p.replace(":", "")).join("|")})://(?:${ipv4Host}|${domainHost})(?::\\d+)?(?:/[^\\s]*)?$`
   );
   if (regex.test(url)) {
     return { valid: true, message: _("Valid") };
@@ -623,6 +626,8 @@ var Podkop;
     AvailableMethods2["CHECK_LOGS"] = "check_logs";
     AvailableMethods2["GET_SYSTEM_INFO"] = "get_system_info";
     AvailableMethods2["GET_SING_BOX_FEATURES"] = "get_sing_box_features";
+    AvailableMethods2["GET_SUBSCRIPTION_INFO"] = "get_subscription_info";
+    AvailableMethods2["SUBSCRIPTION_UPDATE"] = "subscription_update";
   })(AvailableMethods = Podkop2.AvailableMethods || (Podkop2.AvailableMethods = {}));
   let AvailableClashAPIMethods;
   ((AvailableClashAPIMethods2) => {
@@ -698,7 +703,13 @@ var PodkopShellMethods = {
   getSystemInfo: async () => callBaseMethod(
     Podkop.AvailableMethods.GET_SYSTEM_INFO
   ),
-  getSingBoxFeatures: async () => callBaseMethod(Podkop.AvailableMethods.GET_SING_BOX_FEATURES)
+  getSingBoxFeatures: async () => callBaseMethod(Podkop.AvailableMethods.GET_SING_BOX_FEATURES),
+  getSubscriptionInfo: async () => callBaseMethod(
+    Podkop.AvailableMethods.GET_SUBSCRIPTION_INFO
+  ),
+  subscriptionUpdate: async () => callBaseMethod(
+    Podkop.AvailableMethods.SUBSCRIPTION_UPDATE
+  )
 };
 
 // src/podkop/methods/custom/getDashboardSections.ts
@@ -710,6 +721,16 @@ async function getDashboardSections() {
       success: false,
       data: []
     };
+  }
+  const hasSubscriptions = configSections.some(
+    (section) => section.connection_type === "proxy" && section.proxy_config_type === "subscription"
+  );
+  let subscriptionSections = {};
+  if (hasSubscriptions) {
+    const subscriptionInfo = await PodkopShellMethods.getSubscriptionInfo();
+    if (subscriptionInfo.success) {
+      subscriptionSections = subscriptionInfo.data.sections ?? {};
+    }
   }
   const proxies = Object.entries(clashProxies.data.proxies).map(
     ([key, value]) => ({
@@ -802,6 +823,53 @@ async function getDashboardSections() {
         const outbounds = (outbound?.value?.all ?? []).map((code) => proxies.find((item) => item.code === code)).map((item, index) => ({
           code: item?.code || "",
           displayName: getProxyUrlName(links[index]) || item?.value?.name || "",
+          latency: item?.value?.history?.[0]?.delay || 0,
+          type: item?.value?.type || "",
+          selected: selector?.value?.now === item?.code
+        }));
+        return {
+          withTagSelect: true,
+          code: selector?.code || section[".name"],
+          displayName: section[".name"],
+          outbounds: [
+            {
+              code: outbound?.code || "",
+              displayName: _("Fastest"),
+              latency: outbound?.value?.history?.[0]?.delay || 0,
+              type: outbound?.value?.type || "",
+              selected: selector?.value?.now === outbound?.code
+            },
+            ...outbounds
+          ]
+        };
+      }
+      if (section.proxy_config_type === "subscription") {
+        const selector = proxies.find(
+          (proxy) => proxy.code === `${section[".name"]}-out`
+        );
+        const nodeNames = subscriptionSections[section[".name"]]?.nodes ?? {};
+        const mode = section.subscription_mode ?? "urltest";
+        if (mode === "selector") {
+          const outbounds2 = (selector?.value?.all ?? []).map((code) => proxies.find((item) => item.code === code)).map((item) => ({
+            code: item?.code || "",
+            displayName: (item?.code ? nodeNames[item.code] : "") || item?.value?.name || item?.code || "",
+            latency: item?.value?.history?.[0]?.delay || 0,
+            type: item?.value?.type || "",
+            selected: selector?.value?.now === item?.code
+          }));
+          return {
+            withTagSelect: true,
+            code: selector?.code || section[".name"],
+            displayName: section[".name"],
+            outbounds: outbounds2
+          };
+        }
+        const outbound = proxies.find(
+          (proxy) => proxy.code === `${section[".name"]}-urltest-out`
+        );
+        const outbounds = (outbound?.value?.all ?? []).map((code) => proxies.find((item) => item.code === code)).map((item) => ({
+          code: item?.code || "",
+          displayName: (item?.code ? nodeNames[item.code] : "") || item?.value?.name || item?.code || "",
           latency: item?.value?.history?.[0]?.delay || 0,
           type: item?.value?.type || "",
           selected: selector?.value?.now === item?.code
@@ -935,6 +1003,15 @@ var DOMAIN_LIST_OPTIONS = {
 var UPDATE_INTERVAL_OPTIONS = {
   "1h": "Every hour",
   "3h": "Every 3 hours",
+  "12h": "Every 12 hours",
+  "1d": "Every day",
+  "3d": "Every 3 days"
+};
+var SUBSCRIPTION_UPDATE_INTERVAL_OPTIONS = {
+  disabled: "Disabled",
+  "1h": "Every hour",
+  "3h": "Every 3 hours",
+  "6h": "Every 6 hours",
   "12h": "Every 12 hours",
   "1d": "Every day",
   "3d": "Every 3 days"
@@ -1168,7 +1245,8 @@ var initialDiagnosticStore = {
     luci_app_version: "loading",
     sing_box_version: "loading",
     openwrt_version: "loading",
-    device_model: "loading"
+    device_model: "loading",
+    hwid: "loading"
   },
   diagnosticsActions: {
     restart: {
@@ -1193,6 +1271,9 @@ var initialDiagnosticStore = {
       loading: false
     },
     showSingBoxConfig: {
+      loading: false
+    },
+    updateSubscriptions: {
       loading: false
     }
   },
@@ -3519,7 +3600,8 @@ function renderAvailableActions({
   disable,
   globalCheck,
   viewLogs,
-  showSingBoxConfig
+  showSingBoxConfig,
+  updateSubscriptions
 }) {
   return E("div", { class: "pdk_diagnostic-page__right-bar__actions" }, [
     E("b", {}, _("Available actions")),
@@ -3598,6 +3680,15 @@ function renderAvailableActions({
         text: _("Show sing-box config"),
         loading: showSingBoxConfig.loading,
         disabled: showSingBoxConfig.disabled
+      })
+    ]),
+    ...insertIf(updateSubscriptions.visible, [
+      renderButton({
+        onClick: updateSubscriptions.onClick,
+        icon: renderRotateCcwIcon24,
+        text: _("Update subscriptions"),
+        loading: updateSubscriptions.loading,
+        disabled: updateSubscriptions.disabled
       })
     ])
   ]);
@@ -3994,12 +4085,17 @@ function getPodkopVersionRow(diagnosticsSystemInfo) {
 
 // src/podkop/tabs/diagnostic/initController.ts
 async function fetchSystemInfo() {
-  const systemInfo = await PodkopShellMethods.getSystemInfo();
+  const [systemInfo, subscriptionInfo] = await Promise.all([
+    PodkopShellMethods.getSystemInfo(),
+    PodkopShellMethods.getSubscriptionInfo()
+  ]);
+  const hwid = subscriptionInfo.success ? subscriptionInfo.data.default_hwid : _("unknown");
   if (systemInfo.success) {
     store.set({
       diagnosticsSystemInfo: {
         loading: false,
-        ...systemInfo.data
+        ...systemInfo.data,
+        hwid
       }
     });
   } else {
@@ -4011,7 +4107,8 @@ async function fetchSystemInfo() {
         luci_app_version: _("unknown"),
         sing_box_version: _("unknown"),
         openwrt_version: _("unknown"),
-        device_model: _("unknown")
+        device_model: _("unknown"),
+        hwid
       }
     });
   }
@@ -4256,6 +4353,54 @@ async function handleShowSingBoxConfig() {
     });
   }
 }
+async function handleUpdateSubscriptions() {
+  const diagnosticsActions = store.get().diagnosticsActions;
+  store.set({
+    diagnosticsActions: {
+      ...diagnosticsActions,
+      updateSubscriptions: { loading: true }
+    }
+  });
+  try {
+    const res = await PodkopShellMethods.subscriptionUpdate();
+    if (res.success && typeof res.data === "object" && res.data !== null) {
+      const { total, updated, unchanged, failed } = res.data;
+      if (total === 0) {
+        showToast(_("No subscription sections configured"));
+      } else if (failed > 0) {
+        showToast(
+          _("Subscriptions update finished with errors: %d failed").format(
+            failed
+          ),
+          "error"
+        );
+      } else if (updated > 0) {
+        showToast(
+          _("Subscriptions updated: %d changed, %d unchanged").format(
+            updated,
+            unchanged
+          )
+        );
+      } else {
+        showToast(_("Subscriptions are already up to date"));
+      }
+      await fetchServicesInfo();
+    } else {
+      logger.error("[DIAGNOSTIC]", "handleUpdateSubscriptions - e", res);
+      showToast(_("Failed to execute!"), "error");
+    }
+  } catch (e) {
+    logger.error("[DIAGNOSTIC]", "handleUpdateSubscriptions - e", e);
+    showToast(_("Failed to execute!"), "error");
+  } finally {
+    store.set({
+      diagnosticsActions: {
+        ...store.get().diagnosticsActions,
+        updateSubscriptions: { loading: false }
+      }
+    });
+  }
+}
 function renderWikiDisclaimerWidget() {
   const diagnosticsChecks = store.get().diagnosticsChecks;
   function getWikiKind() {
@@ -4329,6 +4474,12 @@ function renderDiagnosticAvailableActionsWidget() {
       visible: true,
       onClick: handleShowSingBoxConfig,
       disabled: atLeastOneServiceCommandLoading
+    },
+    updateSubscriptions: {
+      loading: diagnosticsActions.updateSubscriptions.loading,
+      visible: true,
+      onClick: handleUpdateSubscriptions,
+      disabled: atLeastOneServiceCommandLoading
     }
   });
   return preserveScrollForPage(() => {
@@ -4357,6 +4508,10 @@ function renderDiagnosticSystemInfoWidget() {
       {
         key: "Device",
         value: diagnosticsSystemInfo.device_model
+      },
+      {
+        key: "HWID",
+        value: diagnosticsSystemInfo.hwid || _("unknown")
       }
     ]
   });
@@ -4923,6 +5078,7 @@ return baseclass.extend({
   REGIONAL_OPTIONS,
   RemoteFakeIPMethods,
   STATUS_COLORS,
+  SUBSCRIPTION_UPDATE_INTERVAL_OPTIONS,
   TabService,
   TabServiceInstance,
   UPDATE_INTERVAL_OPTIONS,

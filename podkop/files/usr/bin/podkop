@@ -20,6 +20,7 @@ check_required_file "$PODKOP_LIB/sing_box_config_manager.sh"
 check_required_file "$PODKOP_LIB/sing_box_config_facade.sh"
 check_required_file "$PODKOP_LIB/logging.sh"
 check_required_file "$PODKOP_LIB/rulesets.sh"
+check_required_file "$PODKOP_LIB/subscription.sh"
 . /lib/functions.sh
 . /lib/config/uci.sh
 . /lib/functions/network.sh
@@ -30,6 +31,7 @@ check_required_file "$PODKOP_LIB/rulesets.sh"
 . "$PODKOP_LIB/sing_box_config_facade.sh"
 . "$PODKOP_LIB/logging.sh"
 . "$PODKOP_LIB/rulesets.sh"
+. "$PODKOP_LIB/subscription.sh"
 
 config_load "$PODKOP_CONFIG"
 
@@ -78,23 +80,24 @@ check_requirements() {
     if has_outbound_section; then
         log "Outbound section found" "debug"
     else
-        log "Outbound section not found. Please check your configuration file (missing proxy_string, selector_proxy_links, urltest_proxy_links, outbound_json, or interface). Aborted." "error"
+        log "Outbound section not found. Please check your configuration file (missing proxy_string, selector_proxy_links, urltest_proxy_links, subscription_url, outbound_json, or interface). Aborted." "error"
         exit 1
     fi
 }
 
 _check_outbound_section() {
     local section="$1"
-    local proxy_string interface outbound_json urltest_proxy_links
+    local proxy_string interface outbound_json urltest_proxy_links selector_proxy_links subscription_url
 
     config_get proxy_string "$section" "proxy_string"
     config_get selector_proxy_links "$section" "selector_proxy_links"
     config_get urltest_proxy_links "$section" "urltest_proxy_links"
+    config_get subscription_url "$section" "subscription_url"
     config_get outbound_json "$section" "outbound_json"
     config_get interface "$section" "interface"
 
     if [ -n "$proxy_string" ] || [ -n "$selector_proxy_links" ] || [ -n "$urltest_proxy_links" ] ||
-        [ -n "$outbound_json" ] || [ -n "$interface" ]; then
+        [ -n "$subscription_url" ] || [ -n "$outbound_json" ] || [ -n "$interface" ]; then
         section_exists=0
     fi
 }
@@ -134,6 +137,7 @@ start_main() {
     # sing-box
     sing_box_init_config
     config_foreach add_cron_job "section"
+    add_subscription_cron_job
     /etc/init.d/sing-box start
 
     log "Nice"
@@ -154,6 +158,7 @@ stop_main() {
     fi
 
     remove_cron_job
+    remove_subscription_cron_job
 
     rm -f "$TMP_RULESET_FOLDER"/*
 
@@ -466,6 +471,7 @@ add_cron_job() {
         [ -n "$remote_domain_lists" ] ||
         [ -n "$remote_subnet_lists" ]; then
         remove_cron_job
+    remove_subscription_cron_job
         crontab -l | {
             cat
             echo "$cron_job"
@@ -475,8 +481,71 @@ add_cron_job() {
 }
 
 remove_cron_job() {
-    (crontab -l | grep -v "/usr/bin/podkop list_update") | crontab -
+    (crontab -l 2> /dev/null | grep -v "/usr/bin/podkop list_update") | crontab -
     log "The cron job removed"
+}
+
+_check_subscription_section_exists() {
+    local section="$1"
+    local connection_type proxy_config_type
+    config_get connection_type "$section" "connection_type"
+    config_get proxy_config_type "$section" "proxy_config_type"
+    if [ "$connection_type" = "proxy" ] && [ "$proxy_config_type" = "subscription" ]; then
+        subscription_section_exists=0
+    fi
+}
+
+add_subscription_cron_job() {
+    local subscription_section_exists=1
+    config_foreach _check_subscription_section_exists "section"
+    if [ "$subscription_section_exists" -ne 0 ]; then
+        remove_subscription_cron_job
+        return
+    fi
+
+    local subscription_update_interval cron_job
+    config_get subscription_update_interval "settings" "subscription_update_interval" "$SUBSCRIPTION_DEFAULT_UPDATE_INTERVAL"
+
+    case "$subscription_update_interval" in
+    "disabled")
+        remove_subscription_cron_job
+        return
+        ;;
+    "1h")
+        cron_job="27 * * * * /usr/bin/podkop subscription_update"
+        ;;
+    "3h")
+        cron_job="27 */3 * * * /usr/bin/podkop subscription_update"
+        ;;
+    "6h")
+        cron_job="27 */6 * * * /usr/bin/podkop subscription_update"
+        ;;
+    "12h")
+        cron_job="27 */12 * * * /usr/bin/podkop subscription_update"
+        ;;
+    "1d")
+        cron_job="27 4 * * * /usr/bin/podkop subscription_update"
+        ;;
+    "3d")
+        cron_job="27 4 */3 * * /usr/bin/podkop subscription_update"
+        ;;
+    *)
+        log "Invalid subscription_update_interval value: $subscription_update_interval"
+        return
+        ;;
+    esac
+
+    remove_subscription_cron_job
+    (
+        crontab -l 2> /dev/null
+        echo "$cron_job"
+    ) | crontab -
+    log "The subscription cron job has been created: $cron_job"
+}
+
+remove_subscription_cron_job() {
+    (crontab -l 2> /dev/null | grep -v "/usr/bin/podkop subscription_update") | crontab -
+    log "The subscription cron job removed"
 }
 
 list_update() {
@@ -740,6 +809,68 @@ configure_outbound_handler() {
                 "$urltest_testing_url" "$urltest_check_interval" "$urltest_tolerance" "" "" \
                 "$urltest_fallbacks" "$urltest_download_check" "$urltest_download_url")"
             config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" "$selector_outbounds" "$urltest_tag")"
+            ;;
+        subscription)
+            log "Detected proxy configuration type: subscription" "debug"
+            local subscription_url subscription_mode subscription_hwid subscription_user_agent udp_over_tcp \
+                urltest_check_interval urltest_tolerance urltest_testing_url urltest_download_check urltest_download_url \
+                outbound_tags_json default_outbound urltest_tag selector_tag selector_outbounds sync_status
+            config_get subscription_url "$section" "subscription_url"
+            config_get subscription_mode "$section" "subscription_mode" "urltest"
+            config_get subscription_hwid "$section" "subscription_hwid"
+            config_get subscription_user_agent "$section" "subscription_user_agent"
+            config_get udp_over_tcp "$section" "enable_udp_over_tcp" "0"
+            config_get urltest_check_interval "$section" "urltest_check_interval" "3m"
+            config_get urltest_tolerance "$section" "urltest_tolerance" 50
+            config_get urltest_testing_url "$section" "urltest_testing_url" "https://www.gstatic.com/generate_204"
+            config_get urltest_download_check "$section" "urltest_download_check" "default"
+            config_get urltest_download_url "$section" "urltest_download_url"
+
+            if [ -z "$subscription_url" ]; then
+                log "Subscription URL is not set for $section. Aborted." "fatal"
+                exit 1
+            fi
+
+            if [ "$urltest_download_check" != "default" ] && ! sing_box_has_feature "urltest.download_url"; then
+                log "Download check settings of the $section section are skipped: the installed sing-box does not support them" "warn"
+                urltest_download_check="default"
+            fi
+
+            subscription_sync_section "$section" "$subscription_url" "$subscription_hwid" \
+                "$subscription_user_agent" "$udp_over_tcp" "" "${PODKOP_SUBSCRIPTION_USE_CACHE:-0}"
+            sync_status=$?
+            if [ "$sync_status" -eq 1 ]; then
+                log "Cannot initialize subscription for $section. Aborted." "fatal"
+                exit 1
+            fi
+
+            config="$(subscription_apply_outbounds_to_config "$config" "$section" \
+                "$SUBSCRIPTION_CACHE_DIR/${section}.json" "$udp_over_tcp")"
+
+            outbound_tags_json=$(echo "$config" | jq -c --arg prefix "${section}-" \
+                '[.outbounds[].tag | select(startswith($prefix) and endswith("-out") and . != ($prefix + "out") and . != ($prefix + "urltest-out"))]')
+            if [ -z "$outbound_tags_json" ] || [ "$outbound_tags_json" = "[]" ]; then
+                log "No valid proxy outbounds were produced by subscription for $section. Aborted." "fatal"
+                exit 1
+            fi
+
+            selector_tag="$(get_outbound_tag_by_section "$section")"
+            case "$subscription_mode" in
+            selector)
+                default_outbound=$(echo "$outbound_tags_json" | jq -r '.[0]')
+                config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" \
+                    "$outbound_tags_json" "$default_outbound")"
+                ;;
+            *)
+                urltest_tag="$(get_outbound_tag_by_section "$section-urltest")"
+                selector_outbounds=$(echo "$outbound_tags_json" | jq -c --arg ut "$urltest_tag" '. + [$ut]')
+                config="$(sing_box_cm_add_urltest_outbound "$config" "$urltest_tag" "$outbound_tags_json" \
+                    "$urltest_testing_url" "$urltest_check_interval" "$urltest_tolerance" "" "" \
+                    "[]" "$urltest_download_check" "$urltest_download_url")"
+                config="$(sing_box_cm_add_selector_outbound "$config" "$selector_tag" \
+                    "$selector_outbounds" "$urltest_tag")"
+                ;;
+            esac
             ;;
         *)
             log "Unknown proxy configuration type: '$proxy_config_type'. Aborted." "fatal"
@@ -1889,6 +2020,8 @@ show_config() {
         -e 's/\(list urltest_proxy_links\).*/\1 '\''MASKED'\''/g' \
         -e 's/\(list urltest_fallback_links\).*/\1 '\''MASKED'\''/g' \
         -e 's/\(list selector_proxy_links\).*/\1 '\''MASKED'\''/g' \
+        -e 's/\(option subscription_url\).*/\1 '\''MASKED'\''/g' \
+        -e 's/\(option subscription_hwid\).*/\1 '\''MASKED'\''/g' \
         -e "s@\\(option dns_server '[^/]*\\)/[^']*'@\\1/MASKED'@g" \
         -e "s@\\(option domain_resolver_dns_server '[^/]*\\)/[^']*'@\\1/MASKED'@g" \
         -e 's/\(option yacd_secret_key\).*/\1 '\''MASKED'\''/g' \
@@ -1919,6 +2052,172 @@ show_system_info() {
 # Prints the features of the installed sing-box as a JSON array
 get_sing_box_features() {
     sing_box_get_features | jq -R -s -c 'rtrimstr("\n") | split(",") | map(select(length > 0))'
+}
+
+get_hwid() {
+    subscription_get_hwid
+}
+
+_collect_subscription_section_info() {
+    local section="$1"
+    local connection_type proxy_config_type
+    config_get connection_type "$section" "connection_type"
+    config_get proxy_config_type "$section" "proxy_config_type"
+    if [ "$connection_type" != "proxy" ] || [ "$proxy_config_type" != "subscription" ]; then
+        return 0
+    fi
+
+    local meta_file="$SUBSCRIPTION_META_DIR/${section}.meta.json"
+    local cache_file="$SUBSCRIPTION_CACHE_DIR/${section}.json"
+    local section_json=""
+
+    if [ -s "$meta_file" ]; then
+        section_json=$(cat "$meta_file")
+    elif [ -s "$cache_file" ]; then
+        local custom_hwid custom_ua hwid ua
+        config_get custom_hwid "$section" "subscription_hwid"
+        config_get custom_ua "$section" "subscription_user_agent"
+        hwid=$(subscription_get_hwid "$custom_hwid")
+        ua=$(subscription_get_user_agent "$custom_ua")
+        section_json=$(jq -c --arg hwid "$hwid" --arg ua "$ua" '{
+            updated_at: "",
+            format: .format,
+            nodes_count: (.nodes | length),
+            cached: true,
+            hwid: $hwid,
+            user_agent: $ua,
+            profile_title: "",
+            userinfo: "",
+            nodes: (.nodes | map({ key: .tag, value: .name }) | from_entries)
+        }' "$cache_file" 2> /dev/null)
+    else
+        section_json='{"updated_at":"","format":"","nodes_count":0,"cached":false,"nodes":{}}'
+    fi
+
+    if [ -n "$section_json" ]; then
+        jq -n -c --arg section "$section" --argjson info "$section_json" '{ ($section): $info }' >> "$tmp_sections_file"
+    fi
+}
+
+get_subscription_info() {
+    local default_hwid default_ua device_os ver_os device_model tmp_sections_file sections_json
+    default_hwid=$(subscription_get_hwid)
+    default_ua=$(subscription_get_user_agent)
+    device_os=$(subscription_get_device_os)
+    ver_os=$(subscription_get_ver_os)
+    device_model=$(subscription_get_device_model)
+
+    tmp_sections_file=$(mktemp)
+    : > "$tmp_sections_file"
+    config_foreach _collect_subscription_section_info "section"
+
+    if [ -s "$tmp_sections_file" ]; then
+        sections_json=$(jq -s 'add // {}' "$tmp_sections_file")
+    else
+        sections_json="{}"
+    fi
+    rm -f "$tmp_sections_file"
+
+    jq -n \
+        --arg default_hwid "$default_hwid" \
+        --arg default_user_agent "$default_ua" \
+        --arg device_os "$device_os" \
+        --arg ver_os "$ver_os" \
+        --arg device_model "$device_model" \
+        --argjson sections "$sections_json" \
+        '{
+            default_hwid: $default_hwid,
+            default_user_agent: $default_user_agent,
+            device_os: $device_os,
+            ver_os: $ver_os,
+            device_model: $device_model,
+            sections: $sections
+        }'
+}
+
+_subscription_update_section_handler() {
+    local section="$1"
+    local target_section="$2"
+
+    [ -n "$target_section" ] && [ "$section" != "$target_section" ] && return 0
+
+    local connection_type proxy_config_type subscription_url subscription_hwid subscription_user_agent udp_over_tcp
+    config_get connection_type "$section" "connection_type"
+    config_get proxy_config_type "$section" "proxy_config_type"
+    if [ "$connection_type" != "proxy" ] || [ "$proxy_config_type" != "subscription" ]; then
+        return 0
+    fi
+
+    config_get subscription_url "$section" "subscription_url"
+    config_get subscription_hwid "$section" "subscription_hwid"
+    config_get subscription_user_agent "$section" "subscription_user_agent"
+    config_get udp_over_tcp "$section" "enable_udp_over_tcp" "0"
+
+    if [ -z "$subscription_url" ]; then
+        log "Subscription URL is empty for '$section', skipping update" "warn"
+        return 0
+    fi
+
+    sub_found=$((sub_found + 1))
+
+    local proxy_addr="" sync_status=1
+    if pgrep -f "sing-box" > /dev/null 2>&1; then
+        proxy_addr="$(get_service_proxy_address)"
+    fi
+
+    if [ -n "$proxy_addr" ]; then
+        subscription_sync_section "$section" "$subscription_url" "$subscription_hwid" \
+            "$subscription_user_agent" "$udp_over_tcp" "$proxy_addr"
+        sync_status=$?
+        if [ "$sync_status" -eq 1 ] || [ "$sync_status" -eq 3 ]; then
+            subscription_sync_section "$section" "$subscription_url" "$subscription_hwid" \
+                "$subscription_user_agent" "$udp_over_tcp" ""
+            sync_status=$?
+        fi
+    else
+        subscription_sync_section "$section" "$subscription_url" "$subscription_hwid" \
+            "$subscription_user_agent" "$udp_over_tcp" ""
+        sync_status=$?
+    fi
+
+    case "$sync_status" in
+    0)
+        sub_updated=$((sub_updated + 1))
+        ;;
+    2)
+        sub_unchanged=$((sub_unchanged + 1))
+        ;;
+    *)
+        sub_failed=$((sub_failed + 1))
+        ;;
+    esac
+}
+
+subscription_update() {
+    local target_section="${1:-}"
+    local sub_found=0 sub_updated=0 sub_unchanged=0 sub_failed=0
+
+    log "Starting subscriptions update..."
+    config_foreach _subscription_update_section_handler "section" "$target_section"
+
+    if [ "$sub_updated" -gt 0 ]; then
+        log "Subscriptions updated ($sub_updated changed). Reloading podkop..."
+        PODKOP_SUBSCRIPTION_USE_CACHE=1 reload > /dev/null 2>&1
+    fi
+
+    jq -n \
+        --argjson total "$sub_found" \
+        --argjson updated "$sub_updated" \
+        --argjson unchanged "$sub_unchanged" \
+        --argjson failed "$sub_failed" \
+        '{
+            total: $total,
+            updated: $updated,
+            unchanged: $unchanged,
+            failed: $failed
+        }'
+
+    [ "$sub_failed" -eq 0 ] || return 1
 }
 
 get_system_info() {
@@ -2709,6 +3008,7 @@ Available commands:
     restart                 Restart podkop service
     main                    Run main podkop process
     list_update             Update domain lists
+    subscription_update     Update proxy subscriptions
     check_proxy             Check proxy connectivity
     check_nft               Check NFT rules
     check_nft_rules         Check NFT rules status
@@ -2726,6 +3026,8 @@ Available commands:
     get_sing_box_status     Get sing-box service status
     get_system_info         Get system information in JSON format
     get_sing_box_features   Get the features of the installed sing-box in JSON format
+    get_subscription_info   Get subscription metadata and HWID info in JSON format
+    get_hwid                Print router HWID used for subscriptions
     check_dns_available     Check DNS server availability
     global_check            Run global system check
 EOF
@@ -2749,6 +3051,9 @@ main)
     ;;
 list_update)
     list_update
+    ;;
+subscription_update)
+    subscription_update "${2:-}"
     ;;
 check_proxy)
     check_proxy
@@ -2800,6 +3105,12 @@ get_system_info)
     ;;
 get_sing_box_features)
     get_sing_box_features
+    ;;
+get_subscription_info)
+    get_subscription_info
+    ;;
+get_hwid)
+    get_hwid
     ;;
 check_dns_available)
     check_dns_available

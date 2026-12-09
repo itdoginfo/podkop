@@ -66,6 +66,8 @@ export namespace Podkop {
     CHECK_LOGS = 'check_logs',
     GET_SYSTEM_INFO = 'get_system_info',
     GET_SING_BOX_FEATURES = 'get_sing_box_features',
+    GET_SUBSCRIPTION_INFO = 'get_subscription_info',
+    SUBSCRIPTION_UPDATE = 'subscription_update',
   }
 
   export enum AvailableClashAPIMethods {
@@ -117,6 +119,15 @@ export namespace Podkop {
     outbound_json: string;
   }
 
+  export interface ConfigProxySubscriptionSection {
+    connection_type: 'proxy';
+    proxy_config_type: 'subscription';
+    subscription_url: string;
+    subscription_mode?: 'urltest' | 'selector';
+    subscription_hwid?: string;
+    subscription_user_agent?: string;
+  }
+
   export interface ConfigVpnSection {
     connection_type: 'vpn';
     interface: string;
@@ -135,6 +146,7 @@ export namespace Podkop {
     | ConfigProxySelectorSection
     | ConfigProxyUrlSection
     | ConfigProxyOutboundSection
+    | ConfigProxySubscriptionSection
     | ConfigVpnSection
     | ConfigBlockSection
     | ConfigExclusionSection;
@@ -220,4 +232,32 @@ export namespace Podkop {
   }
 
   export type GetClashApiGroupLatency = Record<string, number>;
+
+  export interface SubscriptionSectionInfo {
+    updated_at: string;
+    format: string;
+    nodes_count: number;
+    cached: boolean;
+    hwid?: string;
+    user_agent?: string;
+    profile_title?: string;
+    userinfo?: string;
+    nodes: Record<string, string>;
+  }
+
+  export interface GetSubscriptionInfo {
+    default_hwid: string;
+    default_user_agent: string;
+    device_os: string;
+    ver_os: string;
+    device_model: string;
+    sections: Record<string, SubscriptionSectionInfo>;
+  }
+
+  export interface SubscriptionUpdateResult {
+    total: number;
+    updated: number;
+    unchanged: number;
+    failed: number;
+  }
 }

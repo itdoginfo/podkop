@@ -8,6 +8,8 @@ const validUrls = [
   ['With query', 'https://example.com/?q=test'],
   ['With port', 'http://example.com:8080'],
   ['With subdomain', 'https://sub.example.com'],
+  ['IPv4 host', 'https://1.2.3.4/sub/token'],
+  ['IPv4 host with port', 'http://192.168.1.10:2096/sub?token=abc'],
 ];
 
 const invalidUrls = [
