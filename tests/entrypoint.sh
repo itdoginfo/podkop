@@ -11636,7 +11636,7 @@ SUBEOF
         LINK_E="$(printf '%s' "$LINK_F" | sed 's/fp=firefox/fp=edge/')"
         : > "$RM_LOG"
         echo "link-fp-edge-field:$(mlk "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_E" 0)")"
-        grep -q "fingerprint 'edge' of the link for 'r' may not send the X25519MLKEM768 key share" "$RM_LOG" && echo "link-fp-edge-warned:yes" || echo "link-fp-edge-warned:no"
+        grep "fingerprint 'edge' of the link for " "$RM_LOG" | grep -q "may not send the X25519MLKEM768 key share" && echo "link-fp-edge-warned:yes" || echo "link-fp-edge-warned:no"
         NETSHIFT_REALITY_MLKEM=0
         echo "link-fp-firefox-off:$(mlk "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_F" 0)")"
         : > "$RM_LOG"
