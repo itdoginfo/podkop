@@ -3890,6 +3890,16 @@ echo "$out_ws" | jq -e '.outbounds[0].tls.server_name == "sni.example.com"' >/de
 echo "$out_ws" | jq -e '.outbounds[0].tls.alpn == ["h2","http/1.1"]' >/dev/null 2>&1 && echo 'vmess-ws-alpn:OK' || echo 'vmess-ws-alpn:FAIL'
 echo "$out_ws" | jq -e '.outbounds[0].tls.utls.fingerprint == "chrome"' >/dev/null 2>&1 && echo 'vmess-ws-fp:OK' || echo 'vmess-ws-fp:FAIL'
 
+# REGRESSION: sing-box refuses a REALITY outbound without uTLS (`uTLS is required
+# by reality client`), and a link with `pbk` but no `fp` used to leave the block
+# out, which failed the check of the WHOLE config — the service would not start.
+# An empty fingerprint is chrome in sing-box, so it is written out explicitly.
+reality_no_fp_link='vless://11111111-2222-3333-4444-555555555555@r.example.com:443?security=reality&pbk=jNXHt1yRo0vDuchQlIP6Z0ZvjT3KtzVI-T4E7RoLJS0&sid=0123abcd&sni=r.example.com&type=tcp#reality-no-fp'
+out_reality=$(sing_box_cf_add_proxy_outbound "$base_config" "reality_no_fp" "$reality_no_fp_link" "0")
+echo "$out_reality" | jq -e '.outbounds[0].tls.utls.fingerprint == "chrome"' >/dev/null 2>&1 && echo 'reality-no-fp-utls:OK' || echo 'reality-no-fp-utls:FAIL'
+printf '%s' "$out_reality" > /tmp/reality-no-fp.json
+sing-box -c /tmp/reality-no-fp.json check > /dev/null 2>&1 && echo 'reality-no-fp-checks:OK' || echo 'reality-no-fp-checks:FAIL'
+
 out_tcp=$(sing_box_cf_add_proxy_outbound "$base_config" "vmess_tcp" "$tcp_link" "0")
 echo "$out_tcp" | jq -e '.outbounds[0].type == "vmess"' >/dev/null 2>&1 && echo 'vmess-tcp-type:OK' || echo 'vmess-tcp-type:FAIL'
 echo "$out_tcp" | jq -e '.outbounds[0] | has("transport") | not' >/dev/null 2>&1 && echo 'vmess-tcp-no-transport:OK' || echo 'vmess-tcp-no-transport:FAIL'

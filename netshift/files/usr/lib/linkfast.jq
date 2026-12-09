@@ -103,7 +103,11 @@ def tls_block($pairs; $opt; $tls_default):
              + (if $sni != "" then {server_name: $sni} else {} end)
              + (if $insecure == "1" then {insecure: true} else {} end)
              + (if $alpn != "" then {alpn: ($alpn | split(","))} else {} end)
-             + (if $fp != "" then {utls: {enabled: true, fingerprint: $fp}} else {} end)
+             # REALITY needs uTLS in sing-box, and an empty fingerprint is chrome
+             # there anyway: leaving the field out fails the whole config check
+             + (if $fp != "" then {utls: {enabled: true, fingerprint: $fp}}
+                elif $pbk != "" then {utls: {enabled: true, fingerprint: "chrome"}}
+                else {} end)
              + (if $pbk != "" then {reality: {enabled: true, public_key: $pbk, short_id: $sid}} else {} end)
         end
     elif ($sec == "" or $sec == "none" or $sec == "false" or $sec == "0" or $sec == "off" or $sec == "no" or $sec == "disable" or $sec == "disabled") then {}
