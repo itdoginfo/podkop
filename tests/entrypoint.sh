@@ -11617,7 +11617,8 @@ SUBEOF
         echo "seam-old-extended-on:$(seam 1.14.0-extended-2.7.1 1)"
 
         # The field does not depend on the fingerprint: the core only stops filtering
-        # the key share, and firefox/safari carry it as well as chrome.
+        # the key share, and firefox/safari carry it as well as chrome. A fingerprint
+        # that may not carry it still gets the field, with a warning.
         LINK_F='vless://11111111-2222-3333-4444-555555555555@r.example.com:443?encryption=none&flow=xtls-rprx-vision&fp=firefox&pbk=jNXHt1yRo0vDuchQlIP6Z0ZvjT3KtzVI-T4E7RoLJS0&security=reality&sid=0123abcd&sni=r.example.com&type=tcp'
         LINK_N='vless://11111111-2222-3333-4444-555555555555@r.example.com:443?encryption=none&flow=xtls-rprx-vision&pbk=jNXHt1yRo0vDuchQlIP6Z0ZvjT3KtzVI-T4E7RoLJS0&security=reality&sid=0123abcd&sni=r.example.com&type=tcp'
         NETSHIFT_REALITY_MLKEM=1
@@ -11627,8 +11628,20 @@ SUBEOF
         : > "$RM_LOG"
         echo "link-no-fp-field:$(mlk "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_N" 0)")"
         echo "link-no-fp-silent:$([ -s "$RM_LOG" ] && echo no || echo yes)"
+        for fp in chrome_pq safari; do
+            : > "$RM_LOG"
+            sing_box_cf_add_proxy_outbound "$base" r "$(printf '%s' "$LINK_F" | sed "s/fp=firefox/fp=$fp/")" 0 > /dev/null
+            echo "link-fp-$fp-silent:$([ -s "$RM_LOG" ] && echo no || echo yes)"
+        done
+        LINK_E="$(printf '%s' "$LINK_F" | sed 's/fp=firefox/fp=edge/')"
+        : > "$RM_LOG"
+        echo "link-fp-edge-field:$(mlk "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_E" 0)")"
+        grep -q "fingerprint 'edge' of the link for 'r' may not send the X25519MLKEM768 key share" "$RM_LOG" && echo "link-fp-edge-warned:yes" || echo "link-fp-edge-warned:no"
         NETSHIFT_REALITY_MLKEM=0
         echo "link-fp-firefox-off:$(mlk "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_F" 0)")"
+        : > "$RM_LOG"
+        sing_box_cf_add_proxy_outbound "$base" r "$LINK_E" 0 > /dev/null
+        echo "link-fp-edge-off-silent:$([ -s "$RM_LOG" ] && echo no || echo yes)"
 
         # Subscription nodes: every enabled Reality node gets the field whatever its
         # fingerprint; a node with no `enabled` key or a string value loses it.
@@ -11801,7 +11814,12 @@ SUBEOF
     _rm_check "...without a warning" "link-fp-firefox-silent:yes"
     _rm_check "a link without a fingerprint gets the field" "link-no-fp-field:true"
     _rm_check "...without a warning" "link-no-fp-silent:yes"
+    _rm_check "a chrome_pq link: no warning" "link-fp-chrome_pq-silent:yes"
+    _rm_check "a safari link: no warning" "link-fp-safari-silent:yes"
+    _rm_check "an edge link still gets the field" "link-fp-edge-field:true"
+    _rm_check "...with a warning that edge may not send the key share" "link-fp-edge-warned:yes"
     _rm_check "a firefox link with the option off: no field" "link-fp-firefox-off:absent"
+    _rm_check "an edge link with the option off: no warning" "link-fp-edge-off-silent:yes"
     _rm_check "subscription, option on: every enabled Reality node has the field" "batch-fp-on:true,true,true,absent,absent"
     _rm_check "subscription, option off: only a cached true stays" "batch-fp-off:absent,true,absent,absent,absent"
     _rm_check "subscription: a scalar tls/utls node does not abort the batch (option off)" "batch-scalar-tls-0:count=3 chrome=absent scalar-utls=absent"
