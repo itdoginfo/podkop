@@ -86,4 +86,12 @@ export const PodkopShellMethods = {
     ),
   getSingBoxFeatures: async () =>
     callBaseMethod<string[]>(Podkop.AvailableMethods.GET_SING_BOX_FEATURES),
+  getSubscriptionInfo: async () =>
+    callBaseMethod<Podkop.GetSubscriptionInfo>(
+      Podkop.AvailableMethods.GET_SUBSCRIPTION_INFO,
+    ),
+  subscriptionUpdate: async () =>
+    callBaseMethod<Podkop.SubscriptionUpdateResult>(
+      Podkop.AvailableMethods.SUBSCRIPTION_UPDATE,
+    ),
 };

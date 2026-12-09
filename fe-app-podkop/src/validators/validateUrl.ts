@@ -19,9 +19,13 @@ export function validateUrl(
         protocols.join(', '),
     };
 
+  const ipv4Octet = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+  const ipv4Host = `(?:${ipv4Octet}\\.){3}${ipv4Octet}`;
+  const domainHost = '(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}';
+
   const regex = new RegExp(
     `^(?:${protocols.map((p) => p.replace(':', '')).join('|')})://` +
-      `(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/[^\\s]*)?$`,
+      `(?:${ipv4Host}|${domainHost})(?::\\d+)?(?:/[^\\s]*)?$`,
   );
 
   if (regex.test(url)) {

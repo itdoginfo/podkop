@@ -1,15 +1,15 @@
 # RU translations for PODKOP package.
 # Copyright (C) 2026 THE PODKOP'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PODKOP package.
-# divocatt, 2026.
+# Daniil Shashimov, 2026.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-05-29 16:40+0300\n"
-"PO-Revision-Date: 2026-05-29 16:40+0300\n"
-"Last-Translator: divocatt\n"
+"POT-Creation-Date: 2026-12-09 19:18+0400\n"
+"PO-Revision-Date: 2026-12-09 19:18+0400\n"
+"Last-Translator: Daniil Shashimov\n"
 "Language-Team: none\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -46,6 +46,12 @@ msgstr "Необходимо указать хотя бы один действ�
 
 msgid "At least one valid subnet or IP must be specified. Comments-only content is not allowed."
 msgstr "Необходимо указать хотя бы одну действительную подсеть или IP. Только комментарии недопустимы."
+
+msgid "Auto (sing-box)"
+msgstr "Авто (sing-box)"
+
+msgid "Auto-generated from router"
+msgstr "Автоматически из данных роутера"
 
 msgid "Available actions"
 msgstr "Доступные действия"
@@ -115,6 +121,9 @@ msgstr "Копировать"
 
 msgid "Currently unavailable"
 msgstr "Временно недоступно"
+
+msgid "Custom HWID (X-HWID)"
+msgstr "Пользовательский HWID (X-HWID)"
 
 msgid "Custom URL"
 msgstr "Своя ссылка"
@@ -286,6 +295,9 @@ msgstr "Глобальная проверка"
 
 msgid "HTTP error"
 msgstr "Ошибка HTTP"
+
+msgid "HTTP/HTTPS URL of the proxy subscription (Base64/plain links or sing-box JSON)"
+msgstr "HTTP/HTTPS URL подписки прокси (Base64/текстовые ссылки или sing-box JSON)"
 
 msgid "Interface Monitoring"
 msgstr "Мониторинг интерфейса"
@@ -467,6 +479,9 @@ msgstr "Сетевой интерфейс"
 msgid "No other marking rules found"
 msgstr "Другие правила маркировки не найдены"
 
+msgid "No subscription sections configured"
+msgstr "Секции с подписками не настроены"
+
 msgid "Not implement yet"
 msgstr "Ещё не реализовано"
 
@@ -478,6 +493,12 @@ msgstr "Не запущено"
 
 msgid "Operation timed out"
 msgstr "Время ожидания истекло"
+
+msgid "Optional. Leave empty to automatically generate a stable HWID from router hardware"
+msgstr "Необязательно. Оставьте пустым для автоматической генерации стабильного HWID из данных роутера"
+
+msgid "Optional. Leave empty to use sing-box/<version>. Override if your provider requires a specific client User-Agent (e.g. Happ)"
+msgstr "Необязательно. Оставьте пустым для использования sing-box/<version>. Укажите другой User-Agent, если провайдер требует конкретный клиент (например, Happ)"
 
 msgid "Outbound Config"
 msgstr "Конфигурация Outbound"
@@ -587,8 +608,14 @@ msgstr "Выберите между VPN и Proxy методами для мар�
 msgid "Select DNS protocol to use"
 msgstr "Выберите протокол DNS"
 
+msgid "Select how often proxy subscriptions are updated automatically"
+msgstr "Выберите частоту автоматического обновления подписок прокси"
+
 msgid "Select how often the domain or subnet lists are updated automatically"
 msgstr "Выберите частоту автоматического обновления списков доменов или подсетей."
+
+msgid "Select how servers from the subscription are chosen"
+msgstr "Выберите способ выбора серверов из подписки"
 
 msgid "Select how to configure the proxy"
 msgstr "Выберите способ настройки прокси"
@@ -628,6 +655,9 @@ msgstr "Выберите WAN интерфейсы для мониторинга"
 
 msgid "Selector"
 msgstr "Selector"
+
+msgid "Selector (manual)"
+msgstr "Selector (вручную)"
 
 msgid "Selector Proxy Links"
 msgstr "Ссылки прокси для Selector"
@@ -685,6 +715,27 @@ msgstr "Запустить podkop"
 
 msgid "Stop podkop"
 msgstr "Остановить podkop"
+
+msgid "Subscription"
+msgstr "Подписка (Subscription)"
+
+msgid "Subscription Mode"
+msgstr "Режим подписки"
+
+msgid "Subscription Update Frequency"
+msgstr "Частота обновления подписок"
+
+msgid "Subscription URL"
+msgstr "URL подписки"
+
+msgid "Subscriptions are already up to date"
+msgstr "Подписки уже актуальны"
+
+msgid "Subscriptions update finished with errors: %d failed"
+msgstr "Обновление подписок завершено с ошибками: %d не удалось"
+
+msgid "Subscriptions updated: %d changed, %d unchanged"
+msgstr "Подписки обновлены: %d изменено, %d без изменений"
 
 msgid "Successfully copied!"
 msgstr "Успешно скопировано!"
@@ -749,6 +800,9 @@ msgstr "неизвестно"
 msgid "Unknown error"
 msgstr "Неизвестная ошибка"
 
+msgid "Update subscriptions"
+msgstr "Обновить подписки"
+
 msgid "Uplink"
 msgstr "Исходящий"
 
@@ -760,6 +814,9 @@ msgstr "URL должен использовать один из следующи
 
 msgid "URLTest"
 msgstr "URLTest"
+
+msgid "URLTest (auto fastest + manual)"
+msgstr "URLTest (авто самый быстрый + вручную)"
 
 msgid "URLTest Check Interval"
 msgstr "Интервал проверки URLTest"
@@ -793,6 +850,9 @@ msgstr "Пользовательские подсети"
 
 msgid "User Subnets List"
 msgstr "Список пользовательских подсетей"
+
+msgid "User-Agent"
+msgstr "User-Agent"
 
 msgid "Valid"
 msgstr "Валидно"

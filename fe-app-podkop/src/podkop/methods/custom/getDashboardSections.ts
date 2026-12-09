@@ -19,6 +19,20 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
     };
   }
 
+  const hasSubscriptions = configSections.some(
+    (section) =>
+      section.connection_type === 'proxy' &&
+      section.proxy_config_type === 'subscription',
+  );
+
+  let subscriptionSections: Record<string, Podkop.SubscriptionSectionInfo> = {};
+  if (hasSubscriptions) {
+    const subscriptionInfo = await PodkopShellMethods.getSubscriptionInfo();
+    if (subscriptionInfo.success) {
+      subscriptionSections = subscriptionInfo.data.sections ?? {};
+    }
+  }
+
   const proxies = Object.entries(clashProxies.data.proxies).map(
     ([key, value]) => ({
       code: key,
@@ -138,6 +152,71 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
               code: item?.code || '',
               displayName:
                 getProxyUrlName(links[index]) || item?.value?.name || '',
+              latency: item?.value?.history?.[0]?.delay || 0,
+              type: item?.value?.type || '',
+              selected: selector?.value?.now === item?.code,
+            }));
+
+          return {
+            withTagSelect: true,
+            code: selector?.code || section['.name'],
+            displayName: section['.name'],
+            outbounds: [
+              {
+                code: outbound?.code || '',
+                displayName: _('Fastest'),
+                latency: outbound?.value?.history?.[0]?.delay || 0,
+                type: outbound?.value?.type || '',
+                selected: selector?.value?.now === outbound?.code,
+              },
+              ...outbounds,
+            ],
+          };
+        }
+
+        if (section.proxy_config_type === 'subscription') {
+          const selector = proxies.find(
+            (proxy) => proxy.code === `${section['.name']}-out`,
+          );
+          const nodeNames = subscriptionSections[section['.name']]?.nodes ?? {};
+          const mode = section.subscription_mode ?? 'urltest';
+
+          if (mode === 'selector') {
+            const outbounds = (selector?.value?.all ?? [])
+              .map((code) => proxies.find((item) => item.code === code))
+              .map((item) => ({
+                code: item?.code || '',
+                displayName:
+                  (item?.code ? nodeNames[item.code] : '') ||
+                  item?.value?.name ||
+                  item?.code ||
+                  '',
+                latency: item?.value?.history?.[0]?.delay || 0,
+                type: item?.value?.type || '',
+                selected: selector?.value?.now === item?.code,
+              }));
+
+            return {
+              withTagSelect: true,
+              code: selector?.code || section['.name'],
+              displayName: section['.name'],
+              outbounds,
+            };
+          }
+
+          const outbound = proxies.find(
+            (proxy) => proxy.code === `${section['.name']}-urltest-out`,
+          );
+
+          const outbounds = (outbound?.value?.all ?? [])
+            .map((code) => proxies.find((item) => item.code === code))
+            .map((item) => ({
+              code: item?.code || '',
+              displayName:
+                (item?.code ? nodeNames[item.code] : '') ||
+                item?.value?.name ||
+                item?.code ||
+                '',
               latency: item?.value?.history?.[0]?.delay || 0,
               type: item?.value?.type || '',
               selected: selector?.value?.now === item?.code,
