@@ -16,6 +16,8 @@ function labelText(snapshot: ConfigSnapshot) {
       return _('Saved at a successful start');
     case 'manual':
       return _('Saved by hand');
+    case 'panic':
+      return _('Saved before panic mode');
     default:
       return _('Kept before a restore');
   }

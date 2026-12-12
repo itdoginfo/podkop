@@ -1,7 +1,7 @@
 // Snapshots of /etc/config/netshift (netshift config_snapshot): the settings the
 // service last started with, kept to come back to.
 
-export type SnapshotLabel = 'auto' | 'manual' | 'before-restore';
+export type SnapshotLabel = 'auto' | 'manual' | 'before-restore' | 'panic';
 
 export interface ConfigSnapshot {
   id: string;
@@ -12,7 +12,7 @@ export interface ConfigSnapshot {
   current: boolean;
 }
 
-const LABELS: SnapshotLabel[] = ['auto', 'manual', 'before-restore'];
+const LABELS: SnapshotLabel[] = ['auto', 'manual', 'before-restore', 'panic'];
 
 export function parseSnapshots(input: unknown): ConfigSnapshot[] {
   let data: unknown = input;

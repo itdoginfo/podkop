@@ -74,6 +74,9 @@ export function render() {
       ),
       // Subscription refresh toolbar (hidden without subscription sections)
       E('div', { id: 'dashboard-sections-toolbar' }),
+      // The "check all servers" row and its live report (filled by the
+      // controller)
+      E('div', { id: 'dashboard-server-check' }),
       // All outbounds
       E(
         'div',

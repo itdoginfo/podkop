@@ -51,14 +51,18 @@ declare global {
 
   const _ = (_key: string) => string;
 
-  const ui = {
-    showModal: (_title: stirng, _content: HtmlElement) => undefined,
-    hideModal: () => undefined,
+  const ui: {
+    showModal: (_title: stirng, _content: HtmlElement) => undefined;
+    hideModal: () => undefined;
     addNotification: (
       _title: string,
       _children: HtmlElement | HtmlElement[],
       _className?: string,
-    ) => undefined,
+    ) => undefined;
+  };
+
+  const L: {
+    hasViewPermission: () => boolean;
   };
 }
 

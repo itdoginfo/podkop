@@ -307,6 +307,19 @@ export const styles = `
     font-size: 0.9em;
 }
 
+.pdk_dashboard-page__server-check__report {
+    flex-basis: 100%;
+    margin-top: 8px;
+    display: grid;
+    grid-row-gap: 4px;
+    font-size: 0.9em;
+}
+
+.pdk_dashboard-page__server-check__hint {
+    opacity: 0.75;
+    font-size: 0.95em;
+}
+
 .pdk_dashboard-page__subscription-info {
     margin-top: 6px;
     display: grid;

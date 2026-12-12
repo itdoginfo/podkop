@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: NETSHIFT\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 21:39+0300\n"
-"PO-Revision-Date: 2026-11-30 21:39+0300\n"
+"POT-Creation-Date: 2026-12-12 11:35+0300\n"
+"PO-Revision-Date: 2026-12-12 11:35+0300\n"
 "Last-Translator: review\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -47,6 +47,9 @@ msgstr "Мёртвый сервер оставлен"
 msgid "A few minutes after the router has started."
 msgstr "Через несколько минут после запуска роутера."
 
+msgid "A forged TLS ClientHello carrying this whitelisted site name is injected before the real one, so an SNI-allowing middlebox lets the connection pass. Use a site the provider's allowlist always passes (e.g. youtube.com). Needs sing-box 1.14.0 or newer."
+msgstr "Перед настоящим ClientHello подставляется поддельный с именем whitelisted-сайта, и инспектор, пропускающий этот SNI, пропускает соединение. Берите сайт, который whitelist провайдера пропускает всегда (например, youtube.com). Нужен sing-box 1.14.0 или новее."
+
 msgid "A newer version is available"
 msgstr "Доступна новая версия"
 
@@ -61,6 +64,9 @@ msgstr "Секция не может быть подключена через с
 
 msgid "A server answered with the certificate of another site"
 msgstr "Сервер ответил сертификатом другого сайта"
+
+msgid "A server check is already running"
+msgstr "Проверка серверов уже выполняется"
 
 msgid "Active"
 msgstr "Активный"
@@ -194,11 +200,17 @@ msgstr "Блокировать утечки, пока туннель не под
 msgid "Blocked by a rule"
 msgstr "Заблокировано правилом"
 
+msgid "blocked by the provider: TCP connects, the traffic does not get through"
+msgstr "блокируется провайдером: TCP соединяется, трафик не проходит"
+
 msgid "Bootsrap DNS"
 msgstr "Bootstrap DNS"
 
 msgid "Bootstrap DNS server"
 msgstr "Bootstrap DNS-сервер"
+
+msgid "Both ClientHello split and record fragmentation are already enabled; try \"Cure: mask with a whitelisted SNI\" (sing-box 1.14+)."
+msgstr "Разделение ClientHello и фрагментация записей уже включены; попробуйте «Лечение: маскировка под разрешённый SNI» (sing-box 1.14+)."
 
 msgid "Bring back the settings of"
 msgstr "Вернуть настройки от"
@@ -251,6 +263,9 @@ msgstr "Проверить"
 msgid "Check after boot"
 msgstr "Проверять после загрузки"
 
+msgid "Check all servers"
+msgstr "Проверить все серверы"
+
 msgid "Check IPv4 DNS answers against explicit subnet lists in Proxy and VPN sections. If an address matches, return a FakeIP. Requires sing-box 1.14 or newer."
 msgstr "Проверять IPv4-адреса из DNS-ответа по явно заданным спискам подсетей в секциях Proxy и VPN. При совпадении выдавать FakeIP. Требуется sing-box 1.14 или новее."
 
@@ -263,6 +278,9 @@ msgstr "Проверить фильтры"
 msgid "Check the public key, short id and SNI of the server"
 msgstr "Проверьте открытый ключ, short id и SNI сервера"
 
+msgid "Check the server"
+msgstr "Проверить сервер"
+
 msgid "Check update"
 msgstr "Проверить обновление"
 
@@ -271,6 +289,9 @@ msgstr "Проверяем, пожалуйста подождите"
 
 msgid "Checking..."
 msgstr "Проверяю..."
+
+msgid "Checking… %s/%s"
+msgstr "Проверяю… %s/%s"
 
 msgid "checks"
 msgstr "проверки"
@@ -301,6 +322,9 @@ msgstr "Клиент для ссылок naive+https:// (~4 МБ), работа�
 
 msgid "Client User-Agent"
 msgstr "User-Agent клиента"
+
+msgid "ClientHello split and record fragmentation did not help in the live trial; try \"Cure: mask with a whitelisted SNI\" (sing-box 1.14+)."
+msgstr "Разделение ClientHello и фрагментация записей не помогли при живой проверке; попробуйте «Лечение: маскировка под разрешённый SNI» (sing-box 1.14+)."
 
 msgid "Close"
 msgstr "Закрыть"
@@ -382,6 +406,18 @@ msgstr "Не удалось создать копию секции: %s"
 
 msgid "Could not read the list"
 msgstr "Не удалось прочитать список"
+
+msgid "Cure: mask with a whitelisted SNI"
+msgstr "Лечение: маска с whitelisted-SNI"
+
+msgid "Cure: no post-quantum key share in the greeting"
+msgstr "Лечение: без пост-квантового обмена в приветствии"
+
+msgid "Cure: rewrite the TLS greeting into small records"
+msgstr "Лечение: переписать TLS-приветствие мелкими записями"
+
+msgid "Cure: split the TLS greeting into TCP segments"
+msgstr "Лечение: нарезать TLS-приветствие на TCP-сегменты"
 
 msgid "Currently unavailable"
 msgstr "Временно недоступно"
@@ -656,6 +692,9 @@ msgstr "Введите пароль"
 msgid "Enter a user name"
 msgstr "Введите имя пользователя"
 
+msgid "Enter a valid domain name (for example, youtube.com)."
+msgstr "Введите корректное доменное имя (например, youtube.com)."
+
 msgid "Enter complete outbound configuration in JSON format"
 msgstr "Введите полную конфигурацию исходящего соединения в формате JSON"
 
@@ -772,6 +811,9 @@ msgstr "Не удалось выполнить!"
 
 msgid "Failed to read the subscription update status"
 msgstr "Не удалось получить состояние обновления подписки"
+
+msgid "Failed to start the check"
+msgstr "Не удалось запустить проверку"
 
 msgid "Failed to start the task"
 msgstr "Не удалось запустить задачу"
@@ -1214,6 +1256,12 @@ msgstr "Расписание обновления списков и способ
 msgid "Lists & Updates"
 msgstr "Списки и обновления"
 
+msgid "Live trial confirmed: enable \"Cure: rewrite the TLS greeting into small records\"."
+msgstr "Живая проверка подтвердила: включите «Лечение: разбить TLS-приветствие на мелкие записи»."
+
+msgid "Live trial confirmed: enable \"Cure: split the TLS greeting into TCP segments\"."
+msgstr "Живая проверка подтвердила: включите «Лечение: разбить TLS-приветствие на TCP-сегменты»."
+
 msgid "Loading..."
 msgstr "Загрузка..."
 
@@ -1301,8 +1349,17 @@ msgstr "Клиент NaiveProxy удалён"
 msgid "Name of a second Proxy or VPN section for subscription and list downloads. The last working path is tried first."
 msgstr "Имя второй секции Proxy или VPN для загрузки подписок и списков. Сначала используется путь, который сработал в прошлый раз."
 
+msgid "Neither ClientHello split nor record fragmentation helped in the live trial."
+msgstr "Ни разделение ClientHello, ни фрагментация записей не помогли при живой проверке."
+
 msgid "NetShift"
 msgstr "NetShift"
+
+msgid "NetShift could not be brought back"
+msgstr "Не удалось вернуть NetShift"
+
+msgid "NetShift is in panic mode"
+msgstr "NetShift находится в режиме паники"
 
 msgid "NetShift is not set up yet"
 msgstr "NetShift ещё не настроен"
@@ -1334,17 +1391,32 @@ msgstr "нет адреса"
 msgid "no answer"
 msgstr "нет ответа"
 
+msgid "no answer: the server does not accept TCP connections"
+msgstr "нет ответа: сервер не принимает TCP-соединения"
+
 msgid "No encryption layer"
 msgstr "Без слоя шифрования"
+
+msgid "No generated sing-box configuration"
+msgstr "Нет сгенерированной конфигурации sing-box"
 
 msgid "No other marking rules found"
 msgstr "Другие правила маркировки не найдены"
 
+msgid "No proxy sections to check"
+msgstr "Нет прокси-секций для проверки"
+
 msgid "No run yet"
 msgstr "Ещё не запускалось"
 
+msgid "No server check has run yet"
+msgstr "Проверка серверов ещё не запускалась"
+
 msgid "No server is left: the section would have no connection."
 msgstr "Не остаётся ни одного сервера: у секции не будет соединения."
+
+msgid "No server outbound found for this section"
+msgstr "Для этой секции не найден исходящий сервер"
 
 msgid "No snapshots yet"
 msgstr "Снимков пока нет"
@@ -1354,6 +1426,9 @@ msgstr "В имени пользователя не должно быть про
 
 msgid "None of the sections has a connection, so NetShift is not running. Open the Sections tab, paste a server link or a subscription URL into a section (or choose the interface of a VPN section) and press Save & Apply."
 msgstr "Ни в одной секции нет подключения, поэтому NetShift не запущен. Откройте вкладку «Секции», вставьте в секцию ссылку на сервер или адрес подписки (для VPN-секции выберите её интерфейс) и нажмите «Сохранить и применить»."
+
+msgid "Not a proxy section"
+msgstr "Это не прокси-секция"
 
 msgid "Not available"
 msgstr "Недоступно"
@@ -1396,6 +1471,15 @@ msgstr "Количество начальных символов имени ка
 
 msgid "Off"
 msgstr "Выключено"
+
+msgid "OFF — NetShift is active"
+msgstr "выкл — NetShift активен"
+
+msgid "Offer X25519 without the X25519MLKEM768 key share, which some DPI setups freeze. Not combined with Reality's post-quantum key share option above. Needs sing-box 1.13.0 or newer."
+msgstr "Предлагается X25519 без обмена X25519MLKEM768, который замораживают некоторые DPI. Не сочетается с опцией пост-квантового обмена Reality выше. Нужен sing-box 1.13.0 или новее."
+
+msgid "ON — NetShift is out of the network"
+msgstr "ВКЛ — NetShift выведен из сети"
 
 msgid "on schedule"
 msgstr "по расписанию"
@@ -1453,6 +1537,12 @@ msgstr "Устаревшая"
 
 msgid "Output Network Interface"
 msgstr "Выходной сетевой интерфейс"
+
+msgid "Panic mode (everything direct)"
+msgstr "Режим паники (всё напрямую)"
+
+msgid "Panic mode could not be switched on"
+msgstr "Не удалось включить режим паники"
 
 msgid "Parallel: the first usable answer wins"
 msgstr "Параллельно: побеждает первый пригодный ответ"
@@ -1586,6 +1676,9 @@ msgstr "Перезапустить NetShift"
 msgid "Restore"
 msgstr "Восстановить"
 
+msgid "Restore NetShift"
+msgstr "Вернуть NetShift"
+
 msgid "Restored, restarting the service..."
 msgstr "Восстановлено, перезапускаю службу..."
 
@@ -1654,6 +1747,9 @@ msgstr "Сохранить снимок сейчас"
 
 msgid "Saved at a successful start"
 msgstr "Сохранён при удачном запуске"
+
+msgid "Saved before panic mode"
+msgstr "Сохранён перед режимом паники"
 
 msgid "Saved by hand"
 msgstr "Сохранён вручную"
@@ -1762,6 +1858,18 @@ msgstr "Передаётся панели как X-Ver-OS, например 14 �
 
 msgid "Server"
 msgstr "Сервер"
+
+msgid "Server check finished"
+msgstr "Проверка серверов завершена"
+
+msgid "Server check started"
+msgstr "Проверка серверов запущена"
+
+msgid "Server verdict"
+msgstr "Вердикт сервера"
+
+msgid "Servers"
+msgstr "Серверы"
 
 msgid "Servers per feed"
 msgstr "Серверов в ленте"
@@ -1934,6 +2042,9 @@ msgstr "Системная информация"
 msgid "Table exist"
 msgstr "Таблица существует"
 
+msgid "Take NetShift out"
+msgstr "Вывести NetShift из сети"
+
 msgid "Take the subnet from a WAN interface: its public address, or, when the interface has a private (NAT) address, the address the internet sees (looked up once and remembered). The value below is used when no address can be determined. IPv4 only, the /24 of the address."
 msgstr "Брать подсеть из WAN-интерфейса: его публичный адрес или, если у интерфейса серый (NAT) адрес, адрес, который видит интернет (определяется один раз и запоминается). Значение ниже используется, если адрес определить не удалось. Только IPv4, /24 адреса."
 
@@ -1973,6 +2084,18 @@ msgstr "Проверку выполнить не удалось"
 msgid "The check could not be run"
 msgstr "Не удалось выполнить проверку"
 
+msgid "The check did not finish (its worker is gone)"
+msgstr "Проверка не завершилась (фоновый процесс пропал)"
+
+msgid "the check did not finish in time"
+msgstr "проверка не успела завершиться вовремя"
+
+msgid "The check returned no result"
+msgstr "Проверка не вернула результат"
+
+msgid "The ClientHello is rewritten into TLS records of 11-23 bytes each, the way Xray's finalmask does. Works where a plain split does not; the two cures can be combined."
+msgstr "ClientHello переписывается TLS-записями по 11–23 байта, как finalmask в Xray. Проходит там, где простой нарезки недостаточно; два лечения можно сочетать."
+
 msgid "The connection list is not available: is the service running?"
 msgstr "Список соединений недоступен: запущена ли служба?"
 
@@ -2003,6 +2126,15 @@ msgstr "Интервал между проверками связи. Чем он
 msgid "the latest version"
 msgstr "последняя версия"
 
+msgid "The live cure trial could not run; try enabling ClientHello cures manually."
+msgstr "Живая проверка лечения не смогла запуститься; попробуйте включить лечение ClientHello вручную."
+
+msgid "The live cure trial failed to run"
+msgstr "Не удалось запустить живую проверку лечения"
+
+msgid "The master switch: takes NetShift out of the network entirely (traffic goes directly, as if NetShift were not installed) while keeping the configuration. A snapshot is taken on switching on; 'netshift panic off' brings the service back. Survives reboots."
+msgstr "Главный рубильник: полностью выводит NetShift из сети (трафик идёт напрямую, как будто NetShift не установлен), конфигурация сохраняется. При включении делается снимок настроек; «netshift panic off» возвращает службу. Переживает перезагрузку."
+
 msgid "The maximum difference in response times (ms) allowed when comparing servers"
 msgstr "Максимально допустимая разница во времени отклика (мс) при сравнении серверов"
 
@@ -2027,6 +2159,9 @@ msgstr "Роутер не ответил"
 msgid "The router has a global IPv6 address, IPv6 handling is off"
 msgstr "У роутера есть глобальный адрес IPv6, а обработка IPv6 выключена"
 
+msgid "The section check exceeded its time budget."
+msgstr "Проверка секции превысила лимит времени."
+
 msgid "The section is completely ignored (routing, lists, subscriptions), but its settings are kept. Clear the checkbox to enable it again"
 msgstr "Секция полностью игнорируется (маршрутизация, списки, подписки), но её настройки сохраняются. Снимите галочку, чтобы включить её снова"
 
@@ -2036,11 +2171,20 @@ msgstr "Секция отключена: серверов она не даёт."
 msgid "The section is not saved yet: save it first."
 msgstr "Секция ещё не сохранена: сначала сохраните её."
 
+msgid "The server did not accept a TCP connection; check the server address, port, and firewall."
+msgstr "Сервер не принял TCP-подключение; проверьте адрес сервера, порт и межсетевой экран."
+
 msgid "The server must be an IP address, optionally with #port"
 msgstr "Сервер должен быть IP-адресом, при необходимости с #портом"
 
+msgid "The server's ClientHello is sent in several TCP segments (split at the SNI dots) so an inspector that drops whole greetings sees no full TLS record. Use when the check verdict is dpi_block and the greeting is dropped whole."
+msgstr "ClientHello сервера уходит несколькими TCP-сегментами (нарезка по точкам SNI), и инспектор, отбрасывающий приветствия целиком, не видит полной TLS-записи. Применяйте, когда вердикт проверки сервера — dpi_block, а приветствие отбрасывается целиком."
+
 msgid "The servers above are reached through the outbound of this section (a resolver that exists only inside the VPN or tunnel). If the outbound is not usable they are asked directly."
 msgstr "Серверы выше опрашиваются через исходящее соединение этой секции (резолвер, который существует только внутри VPN или туннеля). Если соединение недоступно, серверы опрашиваются напрямую."
+
+msgid "The service is not running"
+msgstr "Служба не запущена"
 
 msgid "The service will restart."
 msgstr "Служба перезапустится."
@@ -2053,6 +2197,12 @@ msgstr "Не удалось восстановить снимок"
 
 msgid "The snapshot could not be saved"
 msgstr "Не удалось сохранить снимок"
+
+msgid "The SNI must be a domain name, not an IP address or URL."
+msgstr "SNI должен быть доменным именем, а не IP-адресом или URL."
+
+msgid "The SNI must be a single hostname without spaces."
+msgstr "SNI — одно имя хоста, без пробелов."
 
 msgid "The subnets of this exclusion section never enter sing-box: the router sends them out directly, which saves CPU, especially with Global Proxy. Only subnets and IP lists are bypassed; domains still pass through sing-box."
 msgstr "Подсети этой секции-исключения вообще не попадают в sing-box: роутер отправляет их напрямую, что экономит CPU, особенно с глобальным прокси. Обходятся только подсети и IP-списки; домены по-прежнему проходят через sing-box."
@@ -2083,6 +2233,9 @@ msgstr "Эту ссылку INCY не удаётся прочитать"
 
 msgid "This is a security trade-off: an attacker could intercept the fetch."
 msgstr "Это компромисс в безопасности: злоумышленник может перехватить загрузку."
+
+msgid "This outbound does not use TLS (or uses QUIC), so ClientHello cures do not apply."
+msgstr "Этот выход не использует TLS (или использует QUIC), поэтому лечение ClientHello не применяется."
 
 msgid "This server is already in the list"
 msgstr "Этот сервер уже есть в списке"
@@ -2135,6 +2288,15 @@ msgstr "Всего трафика"
 msgid "Troubleshooting"
 msgstr "Устранение неполадок"
 
+msgid "Try enabling \"Cure: rewrite the TLS greeting into small records\"."
+msgstr "Попробуйте включить «Лечение: разбить TLS-приветствие на мелкие записи»."
+
+msgid "Try enabling \"Cure: split the TLS greeting into TCP segments\"."
+msgstr "Попробуйте включить «Лечение: разбить TLS-приветствие на TCP-сегменты»."
+
+msgid "Try enabling ClientHello cures (\"Cure: split the TLS greeting\" or \"Cure: rewrite the TLS greeting into small records\")."
+msgstr "Попробуйте включить лечение ClientHello («Лечение: разбить TLS-приветствие на TCP-сегменты» или «Лечение: разбить TLS-приветствие на мелкие записи»)."
+
 msgid "TTL must be a positive number"
 msgstr "TTL должно быть положительным числом"
 
@@ -2162,6 +2324,9 @@ msgstr "Неизвестная схема DNS. Используйте udp, tcp, 
 msgid "Unknown error"
 msgstr "Неизвестная ошибка"
 
+msgid "Unknown section"
+msgstr "Неизвестная секция"
+
 msgid "Update"
 msgstr "Обновить"
 
@@ -2185,6 +2350,9 @@ msgstr "Время обновления"
 
 msgid "updated"
 msgstr "обновлён"
+
+msgid "Updated: %s"
+msgstr "Обновлено: %s"
 
 msgid "Updating all subscriptions… this may take a minute"
 msgstr "Обновление всех подписок… это может занять минуту"
@@ -2333,6 +2501,9 @@ msgstr "Откуда приходят обновления NetShift (менед�
 msgid "Where will a request go"
 msgstr "Куда пойдёт запрос"
 
+msgid "Whether this section's server answers: the latency probe through the tunnel and one TCP connect. A dpi_block verdict means the provider drops or freezes the TLS greeting — the suggested cure (fragment, record fragments or an SNI mask) is below. For TLS proxy sections where cures are not already enabled, fragment cures are tested on a live connection before being suggested."
+msgstr "Отвечает ли сервер этой секции: замер задержки через туннель и одно TCP-подключение. Вердикт dpi_block означает, что провайдер обрывает или замораживает TLS-приветствие — ниже предложено лечение (фрагментация, мелкие записи или подмена SNI). Для TLS-прокси-секций, где лечение ещё не включено, фрагментация проверяется на живом соединении перед рекомендацией."
+
 msgid "Which subscription format (client) to fetch first. Auto uses the default order. Choose Xray JSON (Happ) when your panel only exposes some nodes (e.g. xhttp) under a Happ-like client, or Sing-box to prefer the sing-box format."
 msgstr "Какой формат подписки (клиент) запрашивать первым. «Авто» использует порядок по умолчанию. Выберите «Xray JSON (Happ)», если ваша панель отдаёт некоторые узлы (например, xhttp) только под клиентом вроде Happ, или «Sing-box», чтобы предпочесть формат sing-box."
 
@@ -2344,6 +2515,9 @@ msgstr "Звонки по Wi-Fi напрямую"
 
 msgid "With several WAN interfaces choose the one whose address represents you. Automatic uses the first working one."
 msgstr "Если WAN-интерфейсов несколько, выберите тот, чей адрес вас представляет. Автоматически берётся первый рабочий."
+
+msgid "works (%s ms)"
+msgstr "работает (%s мс)"
 
 msgid "Xray JSON (Happ)"
 msgstr "Xray JSON (Happ)"

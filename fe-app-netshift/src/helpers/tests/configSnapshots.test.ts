@@ -20,6 +20,13 @@ describe('parseSnapshots', () => {
             size: 1100,
             current: false,
           },
+          {
+            id: '1790000000-panic',
+            time: 1790000000,
+            label: 'panic',
+            size: 1050,
+            current: false,
+          },
         ],
       }),
     );
@@ -27,9 +34,11 @@ describe('parseSnapshots', () => {
     expect(list.map((item) => item.id)).toEqual([
       '1790000002-manual',
       '1790000001-auto',
+      '1790000000-panic',
     ]);
     expect(list[0].current).toBe(true);
     expect(list[1].size).toBe(1100);
+    expect(list[2].label).toBe('panic');
   });
 
   it('drops entries it does not understand', () => {

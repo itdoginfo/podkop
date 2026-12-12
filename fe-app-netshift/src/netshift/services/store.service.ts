@@ -192,6 +192,14 @@ export interface StoreType {
     // Traffic and expiry the panels report, by section.
     subscriptionInfo: SubscriptionInfoBySection;
   };
+  // The "check all servers" job (netshift check_servers): the live report the
+  // background worker rewrites section by section, and whether this tab is
+  // the one polling it (only one poller at a time).
+  serverCheck: {
+    report: NetShift.ServersCheckReport | null;
+    polling: boolean;
+    starting: boolean;
+  };
   diagnosticsRunAction: {
     loading: boolean;
   };
@@ -278,6 +286,11 @@ const initialStore: StoreType = {
     ...loadDashboardViewPrefs(),
     subscriptionInfo: {},
     data: [],
+  },
+  serverCheck: {
+    report: null,
+    polling: false,
+    starting: false,
   },
   ...initialDiagnosticStore,
   ...initialManagerStore,

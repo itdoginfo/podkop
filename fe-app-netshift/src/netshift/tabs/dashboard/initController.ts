@@ -1,4 +1,6 @@
 import {
+  canWriteNetshift,
+  formatServerCheckMessage,
   getClashWsUrl,
   onMount,
   preserveScrollForPage,
@@ -29,6 +31,7 @@ import {
   IRefreshFeedTarget,
   renderSections,
   renderSectionsToolbar,
+  renderServerCheck,
   renderWidget,
 } from './partials';
 import { fetchServicesInfo } from '../../fetchers';
@@ -347,6 +350,244 @@ async function handleRefreshAllSubscriptions() {
 
 // Renderer
 
+// The "check all servers" job (netshift check_servers): the report lands one
+// section at a time, so the page polls it while the worker runs.
+const SERVER_CHECK_POLL_INTERVAL = 3000;
+const SERVER_CHECK_MAX_POLL_ERRORS = 3;
+
+let serverCheckPollToken = 0;
+let serverCheckPollTimer: ReturnType<typeof setTimeout> | null = null;
+let serverCheckPollResolve: (() => void) | null = null;
+
+function isServersCheckReport(
+  data: unknown,
+): data is NetShift.ServersCheckReport {
+  return Boolean(
+    data &&
+      typeof data === 'object' &&
+      !Array.isArray(data) &&
+      typeof (data as NetShift.ServersCheckReport).running === 'boolean',
+  );
+}
+
+// UCI section name -> the name the dashboard shows for it. Only proxy sections
+// are included: backend check_servers skips VPN/other sections.
+export function serverCheckSectionNames(): Record<string, string> {
+  const names: Record<string, string> = {};
+
+  for (const group of store.get().sectionsWidget.data) {
+    if (group.connectionType !== 'proxy') {
+      continue;
+    }
+
+    const uci = group.sectionName ?? group.displayName;
+
+    if (uci) {
+      names[uci] = group.displayName || uci;
+    }
+    if (group.code?.endsWith('-out')) {
+      const byTag = group.code.slice(0, -4);
+
+      if (byTag && !names[byTag]) {
+        names[byTag] = group.displayName || uci || byTag;
+      }
+    }
+  }
+
+  return names;
+}
+
+function renderServerCheckWidget() {
+  const container = document.getElementById('dashboard-server-check');
+  const sectionsWidget = store.get().sectionsWidget;
+  const sectionNames = serverCheckSectionNames();
+
+  container?.replaceChildren(
+    renderServerCheck({
+      visible:
+        canWriteNetshift() &&
+        !sectionsWidget.loading &&
+        !sectionsWidget.failed &&
+        !sectionsWidget.notConfigured &&
+        Object.keys(sectionNames).length > 0,
+      starting: store.get().serverCheck.starting,
+      running:
+        store.get().serverCheck.report?.running === true &&
+        store.get().serverCheck.polling,
+      disabled: store.get().serverCheck.starting,
+      report: store.get().serverCheck.report,
+      sectionNames,
+      onStart: handleStartServerCheck,
+    }),
+  );
+}
+
+// Polls the live report until the worker finishes, unmounts, or fails
+// repeatedly.
+export async function pollServerCheckReport(
+  intervalMs = SERVER_CHECK_POLL_INTERVAL,
+) {
+  if (store.get().serverCheck.polling) {
+    return;
+  }
+
+  const token = serverCheckPollToken;
+  let consecutiveErrors = 0;
+
+  store.set({
+    serverCheck: { ...store.get().serverCheck, polling: true },
+  });
+
+  try {
+    for (;;) {
+      await new Promise<void>((resolve) => {
+        serverCheckPollResolve = resolve;
+        serverCheckPollTimer = setTimeout(() => {
+          serverCheckPollTimer = null;
+          serverCheckPollResolve = null;
+          resolve();
+        }, intervalMs);
+      });
+
+      if (token !== serverCheckPollToken) {
+        return;
+      }
+
+      let report: NetShift.ServersCheckReport | null = null;
+
+      try {
+        const response = await NetShiftShellMethods.checkServersReport();
+
+        if (response.success && isServersCheckReport(response.data)) {
+          report = response.data;
+        }
+      } catch (e) {
+        logger.error('[DASHBOARD]', 'pollServerCheckReport: failed', e);
+      }
+
+      if (token !== serverCheckPollToken) {
+        return;
+      }
+
+      if (!report) {
+        consecutiveErrors += 1;
+        if (consecutiveErrors >= SERVER_CHECK_MAX_POLL_ERRORS) {
+          break;
+        }
+        continue;
+      }
+
+      consecutiveErrors = 0;
+      store.set({
+        serverCheck: { ...store.get().serverCheck, report },
+      });
+      renderServerCheckWidget();
+
+      if (!report.running) {
+        return;
+      }
+    }
+  } finally {
+    if (serverCheckPollTimer !== null) {
+      clearTimeout(serverCheckPollTimer);
+      serverCheckPollTimer = null;
+    }
+    if (token === serverCheckPollToken) {
+      store.set({
+        serverCheck: { ...store.get().serverCheck, polling: false },
+      });
+      renderServerCheckWidget();
+    }
+  }
+}
+
+async function handleStartServerCheck() {
+  const state = store.get().serverCheck;
+
+  if (!canWriteNetshift() || state.starting || state.polling) {
+    return;
+  }
+
+  store.set({
+    serverCheck: { ...state, starting: true },
+  });
+  renderServerCheckWidget();
+
+  try {
+    const response = await NetShiftShellMethods.checkServersStart();
+    const report =
+      response.success && isServersCheckReport(response.data)
+        ? response.data
+        : null;
+
+    if (report) {
+      store.set({
+        serverCheck: {
+          ...store.get().serverCheck,
+          report,
+        },
+      });
+
+      const message = formatServerCheckMessage(report.message_code);
+
+      if (message) {
+        showToast(message, 'info');
+      }
+
+      if (report.running) {
+        void pollServerCheckReport();
+      }
+    } else {
+      showToast(_('Failed to start the check'), 'error');
+    }
+  } catch (e) {
+    logger.error('[DASHBOARD]', 'handleStartServerCheck: failed', e);
+    showToast(_('Failed to start the check'), 'error');
+  } finally {
+    store.set({
+      serverCheck: { ...store.get().serverCheck, starting: false },
+    });
+    renderServerCheckWidget();
+  }
+}
+
+// A job started elsewhere (another tab, an earlier visit) may still be
+// running: pick its report up on mount instead of showing nothing.
+export async function loadServerCheckState() {
+  if (!canWriteNetshift()) {
+    return;
+  }
+
+  const mountToken = serverCheckPollToken;
+
+  try {
+    const response = await NetShiftShellMethods.checkServersReport();
+    const report =
+      response.success && isServersCheckReport(response.data)
+        ? response.data
+        : null;
+
+    if (
+      !report ||
+      mountToken !== serverCheckPollToken ||
+      store.get().serverCheck.polling
+    ) {
+      return;
+    }
+
+    store.set({
+      serverCheck: { ...store.get().serverCheck, report },
+    });
+    renderServerCheckWidget();
+
+    if (report.running) {
+      void pollServerCheckReport();
+    }
+  } catch (e) {
+    logger.error('[DASHBOARD]', 'loadServerCheckState: failed', e);
+  }
+}
+
 async function renderSectionsWidget() {
   logger.debug('[DASHBOARD]', 'renderSectionsWidget');
   const sectionsWidget = store.get().sectionsWidget;
@@ -392,6 +633,10 @@ async function renderSectionsWidget() {
       onRefreshAll: handleRefreshAllSubscriptions,
     }),
   );
+
+  // The section list may have changed: the report names and the visibility
+  // of the "check all servers" row follow it.
+  renderServerCheckWidget();
 
   const renderedWidgets = sectionsWidget.data.map((section) =>
     renderSections({
@@ -638,7 +883,16 @@ async function onPageMount() {
   await connectToClashSockets();
 }
 
-function onPageUnmount() {
+export function onPageUnmount() {
+  serverCheckPollToken += 1;
+  if (serverCheckPollTimer !== null) {
+    clearTimeout(serverCheckPollTimer);
+    serverCheckPollTimer = null;
+  }
+  if (serverCheckPollResolve !== null) {
+    serverCheckPollResolve();
+    serverCheckPollResolve = null;
+  }
   // Remove old listener
   store.unsubscribe(onStoreUpdate);
   // Clear store
@@ -648,6 +902,7 @@ function onPageUnmount() {
     'systemInfoWidget',
     'servicesInfoWidget',
     'sectionsWidget',
+    'serverCheck',
   ]);
   socket.resetAll();
 }
@@ -813,6 +1068,9 @@ export async function initController(): Promise<void> {
     onPageMount();
     void loadUpdateNotice();
     void loadPinGuardEvents();
+    if (canWriteNetshift()) {
+      void loadServerCheckState();
+    }
 
     if (!listenersRegistered) {
       listenersRegistered = true;

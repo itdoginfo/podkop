@@ -30,3 +30,4 @@ export * from './coreCapabilities';
 export * from './feedList';
 export * from './clientIdentity';
 export * from './incy';
+export * from './serverCheck';

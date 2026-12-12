@@ -1512,6 +1512,106 @@ function createSectionContent(section) {
     return E("div", {}, [button, result]);
   };
 
+  const PROXY_TLS_TYPES = [
+    "url",
+    "selector",
+    "urltest",
+    "selector_text",
+    "urltest_text",
+    "subscription",
+  ];
+
+  function isCoreVersionAtLeast(minMajor, minMinor) {
+    const version = main.getCoreCapabilities().version;
+    if (!version) return true;
+    const match = version.match(/^(\d+)\.(\d+)/);
+    if (!match) return true;
+    const major = Number(match[1]);
+    const minor = Number(match[2]);
+    return major > minMajor || (major === minMajor && minor >= minMinor);
+  }
+
+  // Verdict of the section's server (check_server): works / dpi_block (a cure
+  // is suggested) / no_answer. The verdict names the cure options below.
+  o = section.taboption(
+    "connection",
+    form.DummyValue,
+    "_server_verdict",
+    _("Server verdict"),
+    _(
+      "Whether this section's server answers: the latency probe through the tunnel and one TCP connect. A dpi_block verdict means the provider drops or freezes the TLS greeting — the suggested cure (fragment, record fragments or an SNI mask) is below. For TLS proxy sections where cures are not already enabled, fragment cures are tested on a live connection before being suggested.",
+    ),
+  );
+  o.rawhtml = true;
+  PROXY_TLS_TYPES.forEach((type) =>
+    o.depends({ connection_type: "proxy", proxy_config_type: type }),
+  );
+  if (!L.hasViewPermission()) o.render = () => E([]);
+  o.cfgvalue = function (section_id) {
+    const result = E("div", { style: "margin-top:.4em" });
+    const button = E(
+      "button",
+      {
+        class: "btn cbi-button",
+        click: (ev) => {
+          ev.preventDefault();
+
+          button.disabled = true;
+          result.textContent = _("Checking...");
+
+          main.NetShiftShellMethods.checkServer(section_id)
+            .then((reply) => {
+              const data =
+                reply &&
+                reply.success &&
+                reply.data &&
+                typeof reply.data === "object"
+                  ? reply.data
+                  : null;
+              if (!data) {
+                result.textContent = _("The test could not be run");
+                return;
+              }
+              if (data.error_code) {
+                result.textContent = main.formatServerCheckError(
+                  data.error_code,
+                );
+                return;
+              }
+              const verdictLine = main.formatServerCheckVerdict(data);
+              const endpoint =
+                data.server && data.port ? `${data.server}:${data.port}` : "";
+              const header = endpoint
+                ? `${endpoint} — ${verdictLine}`
+                : verdictLine;
+              const rows = [header];
+              const suggestion = main.formatServerCheckSuggestion(
+                data.suggestion_code,
+              );
+              if (suggestion) {
+                const prefix = main.formatCureTrialPrefix(data.cure_trial);
+                rows.push(`${prefix}${suggestion}`);
+              }
+              result.replaceChildren(
+                ...rows.map((row, i) =>
+                  E("div", i === 0 ? { style: "font-weight:bold" } : {}, [row]),
+                ),
+              );
+            })
+            .catch(() => {
+              result.textContent = _("The test could not be run");
+            })
+            .finally(() => {
+              button.disabled = false;
+            });
+        },
+      },
+      _("Check the server"),
+    );
+
+    return E("div", {}, [button, result]);
+  };
+
   o = section.taboption(
     "connection",
     form.Flag,
@@ -1540,16 +1640,99 @@ function createSectionContent(section) {
     o.description = `${o.description}. ${_("The installed core (%s) does not know this option, so it is ignored.").format(main.getCoreCapabilities().version)}`;
   }
   // Not offered for a hand-written outbound JSON (it carries its own TLS block)
-  [
-    "url",
-    "selector",
-    "urltest",
-    "selector_text",
-    "urltest_text",
-    "subscription",
-  ].forEach((type) =>
+  PROXY_TLS_TYPES.forEach((type) =>
     o.depends({ connection_type: "proxy", proxy_config_type: type }),
   );
+
+  // ClientHello cures ("the server does not connect because the provider
+  // drops or freezes its TLS greeting"). The check_server verdict (dpi_block)
+  // names these. fragment and record_fragment work on every supported core;
+  // no_mlkem needs sing-box 1.13+; spoof needs 1.14+ and root.
+  o = section.taboption(
+    "connection",
+    form.Flag,
+    "cure_fragment",
+    _("Cure: split the TLS greeting into TCP segments"),
+    _(
+      "The server's ClientHello is sent in several TCP segments (split at the SNI dots) so an inspector that drops whole greetings sees no full TLS record. Use when the check verdict is dpi_block and the greeting is dropped whole.",
+    ),
+  );
+  o.default = "0";
+  o.rmempty = false;
+  PROXY_TLS_TYPES.forEach((type) =>
+    o.depends({ connection_type: "proxy", proxy_config_type: type }),
+  );
+
+  o = section.taboption(
+    "connection",
+    form.Flag,
+    "cure_record_fragment",
+    _("Cure: rewrite the TLS greeting into small records"),
+    _(
+      "The ClientHello is rewritten into TLS records of 11-23 bytes each, the way Xray's finalmask does. Works where a plain split does not; the two cures can be combined.",
+    ),
+  );
+  o.default = "0";
+  o.rmempty = false;
+  PROXY_TLS_TYPES.forEach((type) =>
+    o.depends({ connection_type: "proxy", proxy_config_type: type }),
+  );
+
+  o = section.taboption(
+    "connection",
+    form.Flag,
+    "cure_no_mlkem",
+    _("Cure: no post-quantum key share in the greeting"),
+    _(
+      "Offer X25519 without the X25519MLKEM768 key share, which some DPI setups freeze. Not combined with Reality's post-quantum key share option above. Needs sing-box 1.13.0 or newer.",
+    ),
+  );
+  o.default = "0";
+  o.rmempty = false;
+  if (!isCoreVersionAtLeast(1, 13)) {
+    o.description = `${o.description} ${_("The installed core (%s) does not know this option, so it is ignored.").format(main.getCoreCapabilities().version)}`;
+  }
+  PROXY_TLS_TYPES.forEach((type) =>
+    o.depends({ connection_type: "proxy", proxy_config_type: type }),
+  );
+
+  o = section.taboption(
+    "connection",
+    form.Value,
+    "cure_spoof_sni",
+    _("Cure: mask with a whitelisted SNI"),
+    _(
+      "A forged TLS ClientHello carrying this whitelisted site name is injected before the real one, so an SNI-allowing middlebox lets the connection pass. Use a site the provider's allowlist always passes (e.g. youtube.com). Needs sing-box 1.14.0 or newer.",
+    ),
+  );
+  o.placeholder = "youtube.com";
+  o.rmempty = true;
+  if (!isCoreVersionAtLeast(1, 14)) {
+    o.description = `${o.description} ${_("The installed core (%s) does not know this option, so it is ignored.").format(main.getCoreCapabilities().version)}`;
+  }
+  PROXY_TLS_TYPES.forEach((type) =>
+    o.depends({ connection_type: "proxy", proxy_config_type: type }),
+  );
+  o.validate = function (section_id, value) {
+    if (!value) {
+      return true;
+    }
+    const trimmed = value.trim();
+    if (trimmed !== value || /\s/.test(value)) {
+      return _("The SNI must be a single hostname without spaces.");
+    }
+    if (/^\d+(?:\.\d+){3}$/.test(value) || value.includes(":")) {
+      return _("The SNI must be a domain name, not an IP address or URL.");
+    }
+    if (
+      !/^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/.test(
+        value,
+      )
+    ) {
+      return _("Enter a valid domain name (for example, youtube.com).");
+    }
+    return true;
+  };
 
   o = section.taboption(
     "connection",

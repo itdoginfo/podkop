@@ -1170,6 +1170,9 @@ var NetShift;
     AvailableMethods2["CHECK_FAKEIP"] = "check_fakeip";
     AvailableMethods2["CHECK_ENVIRONMENT"] = "check_environment";
     AvailableMethods2["CHECK_ROUTE"] = "check_route";
+    AvailableMethods2["CHECK_SERVER"] = "check_server";
+    AvailableMethods2["CHECK_SERVERS"] = "check_servers";
+    AvailableMethods2["PANIC"] = "panic";
     AvailableMethods2["PREVIEW_SUBSCRIPTION_FILTER"] = "preview_subscription_filter";
     AvailableMethods2["SUPPORT_REPORT"] = "support_report";
     AvailableMethods2["GET_UPDATE_NOTICE"] = "get_update_notice";
@@ -1354,6 +1357,42 @@ var NetShiftShellMethods = {
     void 0,
     // Replaying the rules runs the core a few times: do not hold other calls.
     { nobatch: true }
+  ),
+  // Synchronous verdict (<18s worst case: 2s group + 4s latency + 2s TCP +
+  // up to two ~5s live cure trials), well below rpcd's ~30s RPC wall.
+  checkServer: async (section) => callBaseMethod(
+    NetShift.AvailableMethods.CHECK_SERVER,
+    [section],
+    void 0,
+    { nobatch: true, timeout: 25e3 }
+  ),
+  // The dashboard's "Check all servers": start the background job that checks
+  // every proxy section one at a time (25s per-section budget) and read its
+  // live report.
+  checkServersStart: async () => callBaseMethod(
+    NetShift.AvailableMethods.CHECK_SERVERS,
+    ["start"],
+    void 0,
+    { nobatch: true, timeout: 15e3 }
+  ),
+  checkServersReport: async () => callBaseMethod(
+    NetShift.AvailableMethods.CHECK_SERVERS,
+    ["report"],
+    void 0,
+    { nobatch: true, timeout: 15e3 }
+  ),
+  panicStatus: async () => callBaseMethod(
+    NetShift.AvailableMethods.PANIC,
+    ["status"],
+    void 0,
+    { nobatch: true }
+  ),
+  panicSet: async (on) => callBaseMethod(
+    NetShift.AvailableMethods.PANIC,
+    [on ? "on" : "off"],
+    void 0,
+    // on stops the whole service (and takes a snapshot): slow, not batchable.
+    { nobatch: true, timeout: 3e4 }
   ),
   previewSubscriptionFilter: async (section, overrides) => callBaseMethod(
     NetShift.AvailableMethods.PREVIEW_SUBSCRIPTION_FILTER,
@@ -1879,9 +1918,10 @@ async function getDashboardSections() {
       value
     })
   );
-  const data = configSections.filter(
+  const activeSections = configSections.filter(
     (section) => section.connection_type !== "block" && section.connection_type !== "exclusion" && section.connection_type !== "dns" && section[".type"] !== "settings" && section.disabled !== "1"
-  ).map((section) => {
+  );
+  const data = activeSections.map((section) => {
     if (section.connection_type === "proxy") {
       if (section.proxy_config_type === "url") {
         const outbound = proxies.find(
@@ -2032,9 +2072,10 @@ async function getDashboardSections() {
       outbounds: []
     };
   });
-  const flagged = data.map((group) => ({
+  const flagged = data.map((group, index) => ({
     ...group,
     sectionName: group.displayName,
+    connectionType: activeSections[index]?.connection_type,
     outbounds: group.outbounds.map((outbound) => ({
       ...outbound,
       displayName: withCountryFlag(
@@ -2717,6 +2758,11 @@ var initialStore = {
     ...loadDashboardViewPrefs(),
     subscriptionInfo: {},
     data: []
+  },
+  serverCheck: {
+    report: null,
+    polling: false,
+    starting: false
   },
   ...initialDiagnosticStore,
   ...initialManagerStore
@@ -4261,6 +4307,102 @@ function renderSectionsToolbar({
   ]);
 }
 
+// src/netshift/tabs/dashboard/partials/renderServerCheck.ts
+function verdictLine(entry) {
+  if (entry.error_code) {
+    return formatServerCheckError(entry.error_code);
+  }
+  return formatServerCheckVerdict(entry);
+}
+function reportRow(entry, sectionNames) {
+  const name = sectionNames[entry.section ?? ""] || entry.section || "";
+  const rows = [`${name} \u2014 ${verdictLine(entry)}`];
+  if (entry.verdict === "dpi_block") {
+    const suggestion = formatServerCheckSuggestion(entry.suggestion_code);
+    if (suggestion) {
+      const prefix = formatCureTrialPrefix(entry.cure_trial);
+      rows.push(`${prefix}${suggestion}`);
+    }
+  }
+  return rows.map(
+    (row, i) => E(
+      "div",
+      {
+        class: i === 0 ? "pdk_dashboard-page__server-check__row" : "pdk_dashboard-page__server-check__hint"
+      },
+      [row]
+    )
+  );
+}
+function renderServerCheck({
+  visible,
+  starting,
+  running,
+  disabled,
+  report,
+  sectionNames,
+  onStart
+}) {
+  if (!visible) {
+    return E("div", {});
+  }
+  const children = [
+    E(
+      "div",
+      { class: "pdk_dashboard-page__sections-toolbar__title" },
+      _("Servers")
+    ),
+    renderButton({
+      text: running ? _("Checking\u2026 %s/%s").format(report?.done ?? 0, report?.total ?? 0) : _("Check all servers"),
+      loading: starting,
+      disabled: disabled || running,
+      onClick: onStart,
+      classNames: ["dashboard-check-all-servers"]
+    })
+  ];
+  if (report) {
+    const results = Array.isArray(report.results) ? report.results : [];
+    const done = new Set(results.map((entry) => entry.section));
+    const pending = running ? Object.keys(sectionNames).filter((section) => !done.has(section)).map(
+      (section) => E(
+        "div",
+        { class: "pdk_dashboard-page__server-check__row" },
+        `${sectionNames[section]} \u2014 \u23F3`
+      )
+    ) : [];
+    const message = formatServerCheckMessage(report.message_code);
+    const reportNodes = results.length + pending.length > 0 ? [
+      ...results.flatMap((entry) => reportRow(entry, sectionNames)),
+      ...pending
+    ] : message ? [
+      E(
+        "div",
+        { class: "pdk_dashboard-page__server-check__row" },
+        message
+      )
+    ] : [];
+    if (typeof report.updated_at === "number" && report.updated_at > 0) {
+      reportNodes.push(
+        E(
+          "div",
+          { class: "pdk_dashboard-page__server-check__hint" },
+          _("Updated: %s").format(formatSnapshotTime(report.updated_at))
+        )
+      );
+    }
+    if (reportNodes.length > 0) {
+      children.push(
+        E(
+          "div",
+          { class: "pdk_dashboard-page__server-check__report" },
+          reportNodes
+        )
+      );
+    }
+  }
+  return E("div", { class: "pdk_dashboard-page__sections-toolbar" }, children);
+}
+
 // src/netshift/tabs/dashboard/partials/renderWidget.ts
 function renderFailedState2() {
   return E(
@@ -4395,6 +4537,9 @@ function render() {
       ),
       // Subscription refresh toolbar (hidden without subscription sections)
       E("div", { id: "dashboard-sections-toolbar" }),
+      // The "check all servers" row and its live report (filled by the
+      // controller)
+      E("div", { id: "dashboard-server-check" }),
       // All outbounds
       E(
         "div",
@@ -4775,6 +4920,175 @@ async function handleRefreshAllSubscriptions() {
     }
   });
 }
+var SERVER_CHECK_POLL_INTERVAL = 3e3;
+var SERVER_CHECK_MAX_POLL_ERRORS = 3;
+var serverCheckPollToken = 0;
+var serverCheckPollTimer = null;
+var serverCheckPollResolve = null;
+function isServersCheckReport(data) {
+  return Boolean(
+    data && typeof data === "object" && !Array.isArray(data) && typeof data.running === "boolean"
+  );
+}
+function serverCheckSectionNames() {
+  const names = {};
+  for (const group of store.get().sectionsWidget.data) {
+    if (group.connectionType !== "proxy") {
+      continue;
+    }
+    const uci2 = group.sectionName ?? group.displayName;
+    if (uci2) {
+      names[uci2] = group.displayName || uci2;
+    }
+    if (group.code?.endsWith("-out")) {
+      const byTag = group.code.slice(0, -4);
+      if (byTag && !names[byTag]) {
+        names[byTag] = group.displayName || uci2 || byTag;
+      }
+    }
+  }
+  return names;
+}
+function renderServerCheckWidget() {
+  const container = document.getElementById("dashboard-server-check");
+  const sectionsWidget = store.get().sectionsWidget;
+  const sectionNames = serverCheckSectionNames();
+  container?.replaceChildren(
+    renderServerCheck({
+      visible: canWriteNetshift() && !sectionsWidget.loading && !sectionsWidget.failed && !sectionsWidget.notConfigured && Object.keys(sectionNames).length > 0,
+      starting: store.get().serverCheck.starting,
+      running: store.get().serverCheck.report?.running === true && store.get().serverCheck.polling,
+      disabled: store.get().serverCheck.starting,
+      report: store.get().serverCheck.report,
+      sectionNames,
+      onStart: handleStartServerCheck
+    })
+  );
+}
+async function pollServerCheckReport(intervalMs = SERVER_CHECK_POLL_INTERVAL) {
+  if (store.get().serverCheck.polling) {
+    return;
+  }
+  const token = serverCheckPollToken;
+  let consecutiveErrors = 0;
+  store.set({
+    serverCheck: { ...store.get().serverCheck, polling: true }
+  });
+  try {
+    for (; ; ) {
+      await new Promise((resolve) => {
+        serverCheckPollResolve = resolve;
+        serverCheckPollTimer = setTimeout(() => {
+          serverCheckPollTimer = null;
+          serverCheckPollResolve = null;
+          resolve();
+        }, intervalMs);
+      });
+      if (token !== serverCheckPollToken) {
+        return;
+      }
+      let report = null;
+      try {
+        const response = await NetShiftShellMethods.checkServersReport();
+        if (response.success && isServersCheckReport(response.data)) {
+          report = response.data;
+        }
+      } catch (e) {
+        logger.error("[DASHBOARD]", "pollServerCheckReport: failed", e);
+      }
+      if (token !== serverCheckPollToken) {
+        return;
+      }
+      if (!report) {
+        consecutiveErrors += 1;
+        if (consecutiveErrors >= SERVER_CHECK_MAX_POLL_ERRORS) {
+          break;
+        }
+        continue;
+      }
+      consecutiveErrors = 0;
+      store.set({
+        serverCheck: { ...store.get().serverCheck, report }
+      });
+      renderServerCheckWidget();
+      if (!report.running) {
+        return;
+      }
+    }
+  } finally {
+    if (serverCheckPollTimer !== null) {
+      clearTimeout(serverCheckPollTimer);
+      serverCheckPollTimer = null;
+    }
+    if (token === serverCheckPollToken) {
+      store.set({
+        serverCheck: { ...store.get().serverCheck, polling: false }
+      });
+      renderServerCheckWidget();
+    }
+  }
+}
+async function handleStartServerCheck() {
+  const state = store.get().serverCheck;
+  if (!canWriteNetshift() || state.starting || state.polling) {
+    return;
+  }
+  store.set({
+    serverCheck: { ...state, starting: true }
+  });
+  renderServerCheckWidget();
+  try {
+    const response = await NetShiftShellMethods.checkServersStart();
+    const report = response.success && isServersCheckReport(response.data) ? response.data : null;
+    if (report) {
+      store.set({
+        serverCheck: {
+          ...store.get().serverCheck,
+          report
+        }
+      });
+      const message = formatServerCheckMessage(report.message_code);
+      if (message) {
+        showToast(message, "info");
+      }
+      if (report.running) {
+        void pollServerCheckReport();
+      }
+    } else {
+      showToast(_("Failed to start the check"), "error");
+    }
+  } catch (e) {
+    logger.error("[DASHBOARD]", "handleStartServerCheck: failed", e);
+    showToast(_("Failed to start the check"), "error");
+  } finally {
+    store.set({
+      serverCheck: { ...store.get().serverCheck, starting: false }
+    });
+    renderServerCheckWidget();
+  }
+}
+async function loadServerCheckState() {
+  if (!canWriteNetshift()) {
+    return;
+  }
+  const mountToken = serverCheckPollToken;
+  try {
+    const response = await NetShiftShellMethods.checkServersReport();
+    const report = response.success && isServersCheckReport(response.data) ? response.data : null;
+    if (!report || mountToken !== serverCheckPollToken || store.get().serverCheck.polling) {
+      return;
+    }
+    store.set({
+      serverCheck: { ...store.get().serverCheck, report }
+    });
+    renderServerCheckWidget();
+    if (report.running) {
+      void pollServerCheckReport();
+    }
+  } catch (e) {
+    logger.error("[DASHBOARD]", "loadServerCheckState: failed", e);
+  }
+}
 async function renderSectionsWidget() {
   logger.debug("[DASHBOARD]", "renderSectionsWidget");
   const sectionsWidget = store.get().sectionsWidget;
@@ -4820,6 +5134,7 @@ async function renderSectionsWidget() {
       onRefreshAll: handleRefreshAllSubscriptions
     })
   );
+  renderServerCheckWidget();
   const renderedWidgets = sectionsWidget.data.map(
     (section) => renderSections({
       loading: sectionsWidget.loading,
@@ -5007,13 +5322,23 @@ async function onPageMount() {
   await connectToClashSockets();
 }
 function onPageUnmount() {
+  serverCheckPollToken += 1;
+  if (serverCheckPollTimer !== null) {
+    clearTimeout(serverCheckPollTimer);
+    serverCheckPollTimer = null;
+  }
+  if (serverCheckPollResolve !== null) {
+    serverCheckPollResolve();
+    serverCheckPollResolve = null;
+  }
   store.unsubscribe(onStoreUpdate);
   store.reset([
     "bandwidthWidget",
     "trafficTotalWidget",
     "systemInfoWidget",
     "servicesInfoWidget",
-    "sectionsWidget"
+    "sectionsWidget",
+    "serverCheck"
   ]);
   socket.resetAll();
 }
@@ -5142,6 +5467,9 @@ async function initController() {
     onPageMount();
     void loadUpdateNotice();
     void loadPinGuardEvents();
+    if (canWriteNetshift()) {
+      void loadServerCheckState();
+    }
     if (!listenersRegistered) {
       listenersRegistered = true;
       registerLifecycleListeners();
@@ -5456,6 +5784,19 @@ var styles3 = `
 .pdk_dashboard-page__update-notice__hint {
     opacity: 0.75;
     font-size: 0.9em;
+}
+
+.pdk_dashboard-page__server-check__report {
+    flex-basis: 100%;
+    margin-top: 8px;
+    display: grid;
+    grid-row-gap: 4px;
+    font-size: 0.9em;
+}
+
+.pdk_dashboard-page__server-check__hint {
+    opacity: 0.75;
+    font-size: 0.95em;
 }
 
 .pdk_dashboard-page__subscription-info {
@@ -6358,7 +6699,7 @@ function renderRouteCheck() {
 }
 
 // src/helpers/configSnapshots.ts
-var LABELS = ["auto", "manual", "before-restore"];
+var LABELS = ["auto", "manual", "before-restore", "panic"];
 function parseSnapshots(input) {
   let data = input;
   if (typeof input === "string") {
@@ -6395,6 +6736,8 @@ function labelText(snapshot) {
       return _("Saved at a successful start");
     case "manual":
       return _("Saved by hand");
+    case "panic":
+      return _("Saved before panic mode");
     default:
       return _("Kept before a restore");
   }
@@ -8712,7 +9055,7 @@ var READ_CLASH_COMMANDS = /* @__PURE__ */ new Set([
 ]);
 function readOnlyCommand(command, args) {
   if (command !== "/usr/bin/netshift") return command;
-  if (READ_COMMANDS.has(args[0]) || args[0] === "config_snapshot" && args[1] === "list" || args[0] === "clash_api" && READ_CLASH_COMMANDS.has(args[1])) {
+  if (READ_COMMANDS.has(args[0]) || args[0] === "config_snapshot" && args[1] === "list" || args[0] === "panic" && args[1] === "status" || args[0] === "clash_api" && READ_CLASH_COMMANDS.has(args[1])) {
     return "/usr/bin/netshift-read";
   }
   return command;
@@ -9900,6 +10243,133 @@ function decodeIncyLinks(values) {
   return { values: out, decoded, undecoded };
 }
 
+// src/helpers/serverCheck.ts
+function formatServerCheckError(errorCode) {
+  switch (errorCode) {
+    case "unknown_section":
+      return _("Unknown section");
+    case "not_proxy_section":
+    case "connection_type":
+      return _("Not a proxy section");
+    case "panic_mode":
+      return _("NetShift is in panic mode");
+    case "service_stopped":
+      return _("The service is not running");
+    case "no_config":
+      return _("No generated sing-box configuration");
+    case "no_server_outbound":
+      return _("No server outbound found for this section");
+    case "no_result":
+      return _("The check returned no result");
+    case "trial_error":
+      return _("The live cure trial failed to run");
+    default:
+      return _("The test could not be run");
+  }
+}
+function formatServerCheckVerdict(entry) {
+  switch (entry.verdict) {
+    case "works":
+      return _("works (%s ms)").format(entry.delay_ms ?? 0);
+    case "dpi_block":
+      return _(
+        "blocked by the provider: TCP connects, the traffic does not get through"
+      );
+    case "no_answer":
+      return _("no answer: the server does not accept TCP connections");
+    case "timeout":
+      return _("the check did not finish in time");
+    default:
+      return entry.verdict ?? "";
+  }
+}
+function formatServerCheckSuggestion(suggestionCode) {
+  switch (suggestionCode) {
+    case "trial_helped_record_fragment":
+      return _(
+        'Live trial confirmed: enable "Cure: rewrite the TLS greeting into small records".'
+      );
+    case "trial_helped_fragment":
+      return _(
+        'Live trial confirmed: enable "Cure: split the TLS greeting into TCP segments".'
+      );
+    case "trial_failed":
+      return _(
+        "Neither ClientHello split nor record fragmentation helped in the live trial."
+      );
+    case "trial_failed_try_spoof":
+      return _(
+        'ClientHello split and record fragmentation did not help in the live trial; try "Cure: mask with a whitelisted SNI" (sing-box 1.14+).'
+      );
+    case "trial_error":
+      return _(
+        "The live cure trial could not run; try enabling ClientHello cures manually."
+      );
+    case "both_cures_on_try_spoof":
+      return _(
+        'Both ClientHello split and record fragmentation are already enabled; try "Cure: mask with a whitelisted SNI" (sing-box 1.14+).'
+      );
+    case "no_tls_check_server":
+      return _(
+        "This outbound does not use TLS (or uses QUIC), so ClientHello cures do not apply."
+      );
+    case "try_record_fragment":
+      return _(
+        'Try enabling "Cure: rewrite the TLS greeting into small records".'
+      );
+    case "try_fragment":
+      return _(
+        'Try enabling "Cure: split the TLS greeting into TCP segments".'
+      );
+    case "try_cures":
+      return _(
+        'Try enabling ClientHello cures ("Cure: split the TLS greeting" or "Cure: rewrite the TLS greeting into small records").'
+      );
+    case "tcp_unreachable":
+      return _(
+        "The server did not accept a TCP connection; check the server address, port, and firewall."
+      );
+    case "timeout":
+      return _("The section check exceeded its time budget.");
+    case "none":
+    default:
+      return "";
+  }
+}
+function formatCureTrialPrefix(trial) {
+  if (!trial) {
+    return "";
+  }
+  if (trial.tried) {
+    return trial.helped ? "\u2705 " : "\u26A0\uFE0F ";
+  }
+  if (trial.error_code === "trial_error") {
+    return "\u26A0\uFE0F ";
+  }
+  return "";
+}
+function formatServerCheckMessage(messageCode) {
+  switch (messageCode) {
+    case "idle":
+      return _("No server check has run yet");
+    case "checking":
+      return _("Server check started");
+    case "already_running":
+      return _("A server check is already running");
+    case "no_sections":
+      return _("No proxy sections to check");
+    case "done":
+      return _("Server check finished");
+    case "worker_gone":
+      return _("The check did not finish (its worker is gone)");
+    default:
+      return "";
+  }
+}
+function canWriteNetshift() {
+  return typeof L !== "undefined" && typeof L.hasViewPermission === "function" ? L.hasViewPermission() : true;
+}
+
 // src/main.ts
 if (typeof structuredClone !== "function")
   globalThis.structuredClone = (obj) => JSON.parse(JSON.stringify(obj));
@@ -9950,6 +10420,7 @@ return baseclass.extend({
   UNKNOWN_CORE_CAPABILITIES,
   UPDATE_INTERVAL_OPTIONS,
   bulkValidate,
+  canWriteNetshift,
   connectionAge,
   connectionRoute,
   connectionTarget,
@@ -9969,6 +10440,11 @@ return baseclass.extend({
   executeShellCommand,
   filterConnections,
   findStaticLease,
+  formatCureTrialPrefix,
+  formatServerCheckError,
+  formatServerCheckMessage,
+  formatServerCheckSuggestion,
+  formatServerCheckVerdict,
   formatSnapshotTime,
   generateClientIdentity,
   getClashUIUrl,

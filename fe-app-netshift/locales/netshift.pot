@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: NETSHIFT\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 18:39+0300\n"
-"PO-Revision-Date: 2026-11-30 18:39+0300\n"
+"POT-Creation-Date: 2026-12-12 08:35+0300\n"
+"PO-Revision-Date: 2026-12-12 08:35+0300\n"
 "Last-Translator: review <review@local>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -24,19 +24,19 @@ msgstr ""
 msgid "%d servers cannot be used by this core whatever the filters say."
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:568
+#: src/netshift/tabs/dashboard/initController.ts:813
 msgid "✔ Enabled"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:579
+#: src/netshift/tabs/dashboard/initController.ts:824
 msgid "✔ Running"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:569
+#: src/netshift/tabs/dashboard/initController.ts:814
 msgid "✘ Disabled"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:580
+#: src/netshift/tabs/dashboard/initController.ts:825
 msgid "✘ Stopped"
 msgstr ""
 
@@ -48,7 +48,7 @@ msgstr ""
 msgid "77.88.8.8 (Yandex)"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:781
+#: src/netshift/tabs/dashboard/initController.ts:1036
 msgid "A dead server was left"
 msgstr ""
 
@@ -56,7 +56,11 @@ msgstr ""
 msgid "A few minutes after the router has started."
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:713
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1704
+msgid "A forged TLS ClientHello carrying this whitelisted site name is injected before the real one, so an SNI-allowing middlebox lets the connection pass. Use a site the provider's allowlist always passes (e.g. youtube.com). Needs sing-box 1.14.0 or newer."
+msgstr ""
+
+#: src/netshift/tabs/dashboard/initController.ts:968
 msgid "A newer version is available"
 msgstr ""
 
@@ -68,7 +72,7 @@ msgstr ""
 msgid "A Reality server may need a newer client than the stock sing-box core: install sing-box extended or lite in the component manager"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1611
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1794
 msgid "A section cannot be chained through itself"
 msgstr ""
 
@@ -76,11 +80,15 @@ msgstr ""
 msgid "A server answered with the certificate of another site"
 msgstr ""
 
+#: src/helpers/serverCheck.ts:122
+msgid "A server check is already running"
+msgstr ""
+
 #: src/netshift/tabs/dashboard/partials/renderSections.ts:298
 msgid "Active"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:530
+#: src/netshift/tabs/dashboard/initController.ts:775
 msgid "Active Connections"
 msgstr ""
 
@@ -104,11 +112,11 @@ msgstr ""
 msgid "Add the feeds"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1826
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2009
 msgid "Add your own domains: choose Dynamic List (one per row) or Text List (free-form), or Disabled to skip"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1916
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2099
 msgid "Add your own subnets or IPs: choose Dynamic List (one per row) or Text List (free-form), or Disabled to skip"
 msgstr ""
 
@@ -124,11 +132,11 @@ msgstr ""
 msgid "Adds UDP ports 500 and 4500 (the IKE and NAT-T tunnel of the operator's ePDG) to the ports that go out directly. A call over Wi-Fi is not accepted by the operator from a foreign exit address of a tunnel. Added to the list above; nothing else changes."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2059
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2242
 msgid "Ads (sing-geosite category-ads, for a Block section)"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2055
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2238
 msgid "Ads and trackers (sing-geosite category-ads-all, for a Block section)"
 msgstr ""
 
@@ -150,7 +158,7 @@ msgstr ""
 msgid "All QUIC (UDP/443)"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:329
+#: src/netshift/tabs/dashboard/initController.ts:332
 msgid "All subscriptions updated"
 msgstr ""
 
@@ -178,7 +186,7 @@ msgstr ""
 msgid "Apply changes"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2168
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2351
 msgid "Apply lists only to these IPs"
 msgstr ""
 
@@ -186,7 +194,7 @@ msgstr ""
 msgid "As recommended by the provider (default: 24 hours)"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2298
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2481
 msgid "Ask for a user name and a password. Without a login anyone in your network can use this proxy. If the login is not complete the proxy is not created at all."
 msgstr ""
 
@@ -198,11 +206,11 @@ msgstr ""
 msgid "At least one proxy link must be specified."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1888
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2071
 msgid "At least one valid domain must be specified. Comments-only content is not allowed."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1977
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2160
 msgid "At least one valid subnet or IP must be specified. Comments-only content is not allowed."
 msgstr ""
 
@@ -231,7 +239,7 @@ msgstr ""
 msgid "Backup section for downloads"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2063
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2246
 msgid "BitTorrent public trackers (sing-geosite, for a Block section)"
 msgstr ""
 
@@ -255,6 +263,10 @@ msgstr ""
 msgid "Blocked by a rule"
 msgstr ""
 
+#: src/helpers/serverCheck.ts:34
+msgid "blocked by the provider: TCP connects, the traffic does not get through"
+msgstr ""
+
 #: src/netshift/tabs/diagnostic/checks/runDnsCheck.ts:65
 msgid "Bootsrap DNS"
 msgstr ""
@@ -263,7 +275,11 @@ msgstr ""
 msgid "Bootstrap DNS server"
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:71
+#: src/helpers/serverCheck.ts:69
+msgid "Both ClientHello split and record fragmentation are already enabled; try \"Cure: mask with a whitelisted SNI\" (sing-box 1.14+)."
+msgstr ""
+
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:73
 msgid "Bring back the settings of"
 msgstr ""
 
@@ -287,7 +303,7 @@ msgstr ""
 msgid "By name prefix"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1519
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1619
 msgid "Bypass sing-box"
 msgstr ""
 
@@ -295,11 +311,11 @@ msgstr ""
 msgid "Bypass sing-box for excluded IPs"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1528
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1599
 msgid "Cache File Path"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1542
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1613
 msgid "Cache file path cannot be empty"
 msgstr ""
 
@@ -318,7 +334,7 @@ msgstr ""
 msgid "cergo666/netshift (fork builds)"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1580
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1763
 msgid "Chain the connection (double hop): this section's servers are reached through the outbound of the selected section. If the chain cannot be built, this section's traffic is rejected rather than sent directly."
 msgstr ""
 
@@ -332,6 +348,10 @@ msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1077
 msgid "Check after boot"
+msgstr ""
+
+#: src/netshift/tabs/dashboard/partials/renderServerCheck.ts:91
+msgid "Check all servers"
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:540
@@ -348,6 +368,10 @@ msgstr ""
 
 #: src/netshift/tabs/diagnostic/helpers/getEnvironmentItems.ts:78
 msgid "Check the public key, short id and SNI of the server"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1609
+msgid "Check the server"
 msgstr ""
 
 #: src/netshift/tabs/manager/cards.ts:214
@@ -369,7 +393,12 @@ msgstr ""
 
 #: src/netshift/tabs/diagnostic/partials/renderRouteCheck.ts:34
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:930
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1560
 msgid "Checking..."
+msgstr ""
+
+#: src/netshift/tabs/dashboard/partials/renderServerCheck.ts:90
+msgid "Checking… %s/%s"
 msgstr ""
 
 #: src/netshift/tabs/diagnostic/helpers/getCheckTitle.ts:2
@@ -414,6 +443,10 @@ msgstr ""
 msgid "Client User-Agent"
 msgstr ""
 
+#: src/helpers/serverCheck.ts:61
+msgid "ClientHello split and record fragmentation did not help in the live trial; try \"Cure: mask with a whitelisted SNI\" (sing-box 1.14+)."
+msgstr ""
+
 #: src/partials/modal/renderModal.ts:26
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/connections.js:93
 msgid "Close"
@@ -447,7 +480,7 @@ msgstr ""
 msgid "common.dot.dns.yandex.net (Yandex DoT)"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1716
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1899
 msgid "Community Lists"
 msgstr ""
 
@@ -459,7 +492,7 @@ msgstr ""
 msgid "Compressed build: uses more RAM at startup"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1514
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1585
 msgid "Config File Path"
 msgstr ""
 
@@ -467,7 +500,7 @@ msgstr ""
 msgid "Configuration for NetShift service"
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:105
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:107
 msgid "Configuration snapshots"
 msgstr ""
 
@@ -475,7 +508,7 @@ msgstr ""
 msgid "Configuration Type"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1579
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1762
 msgid "Connect through another section"
 msgstr ""
 
@@ -509,7 +542,7 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
-#: src/netshift/methods/shell/index.ts:330
+#: src/netshift/methods/shell/index.ts:371
 #: src/netshift/methods/shell/pollSingBoxComponentAction.ts:93
 msgid "Core switch failed"
 msgstr ""
@@ -518,7 +551,7 @@ msgstr ""
 msgid "Core switch timed out"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2252
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2435
 msgid "Could not duplicate the section: %s"
 msgstr ""
 
@@ -527,15 +560,31 @@ msgstr ""
 msgid "Could not read the list"
 msgstr ""
 
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1703
+msgid "Cure: mask with a whitelisted SNI"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1685
+msgid "Cure: no post-quantum key share in the greeting"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1670
+msgid "Cure: rewrite the TLS greeting into small records"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1655
+msgid "Cure: split the TLS greeting into TCP segments"
+msgstr ""
+
 #: src/netshift/tabs/dashboard/partials/renderWidget.ts:22
 msgid "Currently unavailable"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1825
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2008
 msgid "Custom domains"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1915
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2098
 msgid "Custom subnets"
 msgstr ""
 
@@ -634,7 +683,7 @@ msgstr ""
 msgid "Direct (excluded from routing)"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1593
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1776
 msgid "Direct (no chaining)"
 msgstr ""
 
@@ -651,7 +700,7 @@ msgstr ""
 msgid "Disable QUIC"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2196
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2379
 msgid "Disable section"
 msgstr ""
 
@@ -659,8 +708,8 @@ msgstr ""
 msgid "Disable the QUIC protocol to improve compatibility or fix issues with video streaming. Only the QUIC that goes through the tunnel: the app falls back to TCP, traffic that goes out directly is not touched. All QUIC: also the QUIC that goes out directly, every UDP/443 packet from the network is refused."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1830
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1920
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2013
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2103
 msgid "Disabled"
 msgstr ""
 
@@ -689,7 +738,7 @@ msgid "DNS over HTTP/3 (DoH3)"
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:68
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1682
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1865
 msgid "DNS over HTTPS (DoH)"
 msgstr ""
 
@@ -698,12 +747,12 @@ msgid "DNS over QUIC (DoQ)"
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:67
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1683
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1866
 msgid "DNS over TLS (DoT)"
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:62
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1679
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1862
 msgid "DNS Protocol Type"
 msgstr ""
 
@@ -716,7 +765,7 @@ msgid "DNS server"
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:79
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1693
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1876
 msgid "DNS Server"
 msgstr ""
 
@@ -774,16 +823,16 @@ msgstr ""
 msgid "Domain and subnet lists that decide which traffic uses this section"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1668
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1851
 msgid "Domain Resolver"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1456
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1527
 msgid "Dont Touch My DHCP!"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:464
-#: src/netshift/tabs/dashboard/initController.ts:498
+#: src/netshift/tabs/dashboard/initController.ts:709
+#: src/netshift/tabs/dashboard/initController.ts:743
 msgid "Downlink"
 msgstr ""
 
@@ -829,11 +878,11 @@ msgstr ""
 msgid "Drop subscription servers whose name contains any of these keywords (case-insensitive). Several words can be written in one line, separated by | without spaces (test|expired)."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2215
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2398
 msgid "Duplicate"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2210
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2393
 msgid "Duplicate this section"
 msgstr ""
 
@@ -841,8 +890,8 @@ msgstr ""
 msgid "Dynamic"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1831
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1921
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2014
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2104
 msgid "Dynamic List"
 msgstr ""
 
@@ -858,11 +907,11 @@ msgstr ""
 msgid "Enable autostart"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1669
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1852
 msgid "Enable built-in DNS resolver for domains handled by this section"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2355
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2538
 msgid "Enable DNS resolve to get real IP when routing"
 msgstr ""
 
@@ -874,7 +923,7 @@ msgstr ""
 msgid "Enable IPv6 TProxy routing, IPv6 DNS inbound, and IPv6 FakeIP support."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2265
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2448
 msgid "Enable Mixed Proxy"
 msgstr ""
 
@@ -882,7 +931,7 @@ msgstr ""
 msgid "Enable Output Network Interface"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2266
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2449
 msgid "Enable the mixed proxy, allowing this section to route traffic through both HTTP and SOCKS proxies"
 msgstr ""
 
@@ -902,27 +951,31 @@ msgstr ""
 msgid "Enter a domain or an IP address to see which section, DNS server or block handles it."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2347
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2530
 msgid "Enter a password"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2324
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2507
 msgid "Enter a user name"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1732
+msgid "Enter a valid domain name (for example, youtube.com)."
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:284
 msgid "Enter complete outbound configuration in JSON format"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1870
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2053
 msgid "Enter domain names separated by commas, spaces, or newlines. You can add comments using //. Prefixes: full: (exact host), keyword: (part of the name), regex: (regular expression, no spaces or commas)"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1841
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2024
 msgid "Enter domain names without protocols, e.g. example.com or sub.example.com. Prefixes: full: (exact host), keyword: (part of the name), regex: (regular expression)"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1931
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2114
 msgid "Enter subnets in CIDR notation (e.g. 103.21.244.0/22) or single IP addresses"
 msgstr ""
 
@@ -1003,15 +1056,15 @@ msgstr ""
 msgid "Everything through: %s"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1444
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1515
 msgid "Exclude BitTorrent"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1432
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1503
 msgid "Exclude NTP"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1433
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1504
 msgid "Exclude NTP protocol traffic from the tunnel to prevent it from being routed through the proxy or VPN"
 msgstr ""
 
@@ -1055,7 +1108,7 @@ msgstr ""
 msgid "Fail-closed kill switch: while NetShift is not intercepting traffic — service restart or sing-box crash/recovery — traffic bound for proxied destinations is blocked instead of leaking straight to the internet, and DNS is not handed back to the direct resolvers, so proxied domains wait too. Boot before NetShift's first start is not covered."
 msgstr ""
 
-#: src/netshift/methods/shell/index.ts:490
+#: src/netshift/methods/shell/index.ts:531
 #: src/netshift/tabs/diagnostic/initController.ts:355
 #: src/netshift/tabs/diagnostic/initController.ts:359
 msgid "Failed to clear subscription cache"
@@ -1090,18 +1143,23 @@ msgstr ""
 msgid "Failed to read the subscription update status"
 msgstr ""
 
+#: src/netshift/tabs/dashboard/initController.ts:541
+#: src/netshift/tabs/dashboard/initController.ts:545
+msgid "Failed to start the check"
+msgstr ""
+
 #: src/netshift/methods/shell/index.ts:48
 msgid "Failed to start the task"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:310
-#: src/netshift/tabs/dashboard/initController.ts:316
+#: src/netshift/tabs/dashboard/initController.ts:313
+#: src/netshift/tabs/dashboard/initController.ts:319
 #: src/netshift/tabs/dashboard/partials/renderSections.ts:161
 msgid "Failed to update subscription"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:337
-#: src/netshift/tabs/dashboard/initController.ts:343
+#: src/netshift/tabs/dashboard/initController.ts:340
+#: src/netshift/tabs/dashboard/initController.ts:346
 msgid "Failed to update subscriptions"
 msgstr ""
 
@@ -1181,7 +1239,7 @@ msgstr ""
 msgid "From the update source chosen above."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2140
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2323
 msgid "Fully Routed IPs"
 msgstr ""
 
@@ -1205,7 +1263,7 @@ msgstr ""
 msgid "Global check"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1558
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1741
 msgid "Global Proxy"
 msgstr ""
 
@@ -1642,11 +1700,11 @@ msgstr ""
 msgid "Kept"
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:20
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:22
 msgid "Kept before a restore"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2335
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2518
 msgid "Kept in the configuration file as it is typed."
 msgstr ""
 
@@ -1666,7 +1724,7 @@ msgstr ""
 msgid "Last successful refresh: %s"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1480
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1551
 msgid "Latency test URL"
 msgstr ""
 
@@ -1707,19 +1765,27 @@ msgstr ""
 msgid "Lists & Updates"
 msgstr ""
 
+#: src/helpers/serverCheck.ts:49
+msgid "Live trial confirmed: enable \"Cure: rewrite the TLS greeting into small records\"."
+msgstr ""
+
+#: src/helpers/serverCheck.ts:53
+msgid "Live trial confirmed: enable \"Cure: split the TLS greeting into TCP segments\"."
+msgstr ""
+
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1131
 msgid "Loading..."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1999
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2182
 msgid "Local Domain Lists"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2023
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2206
 msgid "Local Subnet Lists"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1565
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1636
 msgid "Log Level"
 msgstr ""
 
@@ -1741,11 +1807,11 @@ msgstr ""
 msgid "Main DNS via outbound"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2211
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2394
 msgid "Makes a copy of the section with all its settings under a new name. The copy is switched off and has no Mixed Proxy, so nothing changes until you review and enable it. The copy is saved at once; Save and apply puts it into effect."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2169
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2352
 msgid "Match this section’s domain and subnet lists only for these client IPs or subnets"
 msgstr ""
 
@@ -1757,7 +1823,7 @@ msgstr ""
 msgid "Matches no list, goes through the global proxy section"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:534
+#: src/netshift/tabs/dashboard/initController.ts:779
 msgid "Memory Usage"
 msgstr ""
 
@@ -1770,15 +1836,15 @@ msgstr ""
 msgid "Mixed proxy and DNS resolution tuning"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2334
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2517
 msgid "Mixed Proxy password"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2279
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2462
 msgid "Mixed Proxy Port"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2312
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2495
 msgid "Mixed Proxy user name"
 msgstr ""
 
@@ -1828,9 +1894,21 @@ msgstr ""
 msgid "Name of a second Proxy or VPN section for subscription and list downloads. The last working path is tried first."
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:566
-#: src/netshift/tabs/dashboard/initController.ts:707
+#: src/helpers/serverCheck.ts:57
+msgid "Neither ClientHello split nor record fragmentation helped in the live trial."
+msgstr ""
+
+#: src/netshift/tabs/dashboard/initController.ts:811
+#: src/netshift/tabs/dashboard/initController.ts:962
 msgid "NetShift"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1483
+msgid "NetShift could not be brought back"
+msgstr ""
+
+#: src/helpers/serverCheck.ts:11
+msgid "NetShift is in panic mode"
 msgstr ""
 
 #: src/netshift/tabs/dashboard/partials/renderSections.ts:95
@@ -1849,7 +1927,7 @@ msgstr ""
 msgid "NetShift updated, version:"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1457
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1528
 msgid "NetShift will not modify your DHCP configuration"
 msgstr ""
 
@@ -1857,7 +1935,7 @@ msgstr ""
 msgid "Network"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1621
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1804
 msgid "Network Interface"
 msgstr ""
 
@@ -1875,12 +1953,24 @@ msgstr ""
 msgid "no answer"
 msgstr ""
 
+#: src/helpers/serverCheck.ts:38
+msgid "no answer: the server does not accept TCP connections"
+msgstr ""
+
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:841
 msgid "No encryption layer"
 msgstr ""
 
+#: src/helpers/serverCheck.ts:15
+msgid "No generated sing-box configuration"
+msgstr ""
+
 #: src/netshift/tabs/diagnostic/checks/runNftCheck.ts:98
 msgid "No other marking rules found"
+msgstr ""
+
+#: src/helpers/serverCheck.ts:124
+msgid "No proxy sections to check"
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1134
@@ -1889,20 +1979,32 @@ msgstr ""
 msgid "No run yet"
 msgstr ""
 
+#: src/helpers/serverCheck.ts:118
+msgid "No server check has run yet"
+msgstr ""
+
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:967
 msgid "No server is left: the section would have no connection."
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:41
+#: src/helpers/serverCheck.ts:17
+msgid "No server outbound found for this section"
+msgstr ""
+
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:43
 msgid "No snapshots yet"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2327
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2510
 msgid "No spaces or colons in the user name"
 msgstr ""
 
 #: src/netshift/tabs/dashboard/partials/renderSections.ts:99
 msgid "None of the sections has a connection, so NetShift is not running. Open the Sections tab, paste a server link or a subscription URL into a section (or choose the interface of a VPN section) and press Save & Apply."
+msgstr ""
+
+#: src/helpers/serverCheck.ts:9
+msgid "Not a proxy section"
 msgstr ""
 
 #: src/netshift/tabs/diagnostic/checks/runEnvironmentCheck.ts:31
@@ -1971,8 +2073,20 @@ msgstr ""
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:720
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1090
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1394
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1469
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1540
 msgid "Off"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1457
+msgid "OFF — NetShift is active"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1686
+msgid "Offer X25519 without the X25519MLKEM768 key share, which some DPI setups freeze. Not combined with Reality's post-quantum key share option above. Needs sing-box 1.13.0 or newer."
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1456
+msgid "ON — NetShift is out of the network"
 msgstr ""
 
 #: src/helpers/autoUpdateStatus.ts:43
@@ -1987,7 +2101,7 @@ msgstr ""
 msgid "Only at start, never again"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1567
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1750
 msgid "Only one section can be global at a time."
 msgstr ""
 
@@ -2052,6 +2166,14 @@ msgstr ""
 msgid "Output Network Interface"
 msgstr ""
 
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1436
+msgid "Panic mode (everything direct)"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1484
+msgid "Panic mode could not be switched on"
+msgstr ""
+
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:174
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1381
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:561
@@ -2062,15 +2184,15 @@ msgstr ""
 msgid "Path cannot be empty"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1546
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1617
 msgid "Path must be absolute (start with /)"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1555
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1626
 msgid "Path must contain at least one directory (like /tmp/cache.db)"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1550
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1621
 msgid "Path must end with cache.db"
 msgstr ""
 
@@ -2166,7 +2288,7 @@ msgstr ""
 msgid "Real addresses (IPv6 goes out directly)"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1532
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1632
 msgid "Reality: post-quantum key share (X25519MLKEM768)"
 msgstr ""
 
@@ -2182,7 +2304,7 @@ msgstr ""
 msgid "Refresh subscription"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1766
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1949
 msgid "Regional options cannot be used together"
 msgstr ""
 
@@ -2198,11 +2320,11 @@ msgstr ""
 msgid "Release the static lease of this device? It will get an address from the pool."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2047
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2230
 msgid "Remote Domain Lists"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2116
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2299
 msgid "Remote Subnet Lists"
 msgstr ""
 
@@ -2219,15 +2341,15 @@ msgstr ""
 msgid "Report for support"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2297
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2480
 msgid "Require a login for the Mixed Proxy"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1533
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1633
 msgid "Required by REALITY servers on Xray-core 26.9.8 or newer, which reject clients without it. Older servers may fail the handshake, so keep it off for them. Needs sing-box-extended 2.7.2 or newer; ignored on other cores. The key share itself is sent by the chrome, firefox and safari fingerprints: with another one the option still applies, but the server will most likely reject the handshake (a warning is logged)"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2354
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2537
 msgid "Resolve real IP for routing"
 msgstr ""
 
@@ -2235,15 +2357,19 @@ msgstr ""
 msgid "Restart NetShift"
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:57
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:59
 msgid "Restore"
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:85
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1490
+msgid "Restore NetShift"
+msgstr ""
+
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:87
 msgid "Restored, restarting the service..."
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:88
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:90
 msgid "Restored. Reload the page to see the settings."
 msgstr ""
 
@@ -2258,11 +2384,11 @@ msgstr ""
 msgid "Route"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1559
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1742
 msgid "Route all unmatched traffic through this section's outbound."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1445
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1516
 msgid "Route BitTorrent traffic directly, bypassing the proxy or VPN. Some providers block subscriptions when they detect torrent traffic."
 msgstr ""
 
@@ -2312,7 +2438,7 @@ msgstr ""
 msgid "Run Diagnostic"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1785
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1968
 msgid "Russia inside restrictions"
 msgstr ""
 
@@ -2320,7 +2446,7 @@ msgstr ""
 msgid "s"
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:50
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:52
 msgid "same as now"
 msgstr ""
 
@@ -2328,12 +2454,16 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:116
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:118
 msgid "Save a snapshot now"
 msgstr ""
 
 #: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:16
 msgid "Saved at a successful start"
+msgstr ""
+
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:20
+msgid "Saved before panic mode"
 msgstr ""
 
 #: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:18
@@ -2380,7 +2510,7 @@ msgstr ""
 msgid "See the log"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1717
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1900
 msgid "Select a predefined list for routing"
 msgstr ""
 
@@ -2392,27 +2522,27 @@ msgstr ""
 msgid "Select how to configure the proxy"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1622
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1805
 msgid "Select network interface for VPN connection"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1694
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1877
 msgid "Select or enter DNS server address"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1529
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1600
 msgid "Select or enter path for sing-box cache file. Change this ONLY if you know what you are doing"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1515
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1586
 msgid "Select path for sing-box config file. Change this ONLY if you know what you are doing"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1680
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1863
 msgid "Select the DNS protocol type for the domain resolver"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1566
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1637
 msgid "Select the log level for sing-box"
 msgstr ""
 
@@ -2448,7 +2578,7 @@ msgstr ""
 msgid "Selector Proxy Links (one per line)"
 msgstr ""
 
-#: src/netshift/methods/shell/index.ts:565
+#: src/netshift/methods/shell/index.ts:606
 msgid "Self-update failed"
 msgstr ""
 
@@ -2481,11 +2611,27 @@ msgstr ""
 msgid "Server"
 msgstr ""
 
+#: src/helpers/serverCheck.ts:126
+msgid "Server check finished"
+msgstr ""
+
+#: src/helpers/serverCheck.ts:120
+msgid "Server check started"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1540
+msgid "Server verdict"
+msgstr ""
+
+#: src/netshift/tabs/dashboard/partials/renderServerCheck.ts:86
+msgid "Servers"
+msgstr ""
+
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:474
 msgid "Servers per feed"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:563
+#: src/netshift/tabs/dashboard/initController.ts:808
 msgid "Services info"
 msgstr ""
 
@@ -2499,7 +2645,7 @@ msgstr ""
 msgid "Several DNS servers"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1467
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1538
 msgid "Shifts URLTest checks and the subscription refresh schedule by a stable amount, so they do not all fire at the same second. The shift is kept across reloads. Off leaves the times exactly as configured."
 msgstr ""
 
@@ -2520,8 +2666,8 @@ msgstr ""
 msgid "Shows how many servers of the downloaded subscription the filters above keep, and which. Nothing is saved or changed."
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:577
-#: src/netshift/tabs/dashboard/initController.ts:708
+#: src/netshift/tabs/dashboard/initController.ts:822
+#: src/netshift/tabs/dashboard/initController.ts:963
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:496
 msgid "Sing-box"
 msgstr ""
@@ -2566,7 +2712,7 @@ msgstr ""
 msgid "skipped: this release was rolled back earlier"
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:96
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:98
 msgid "Snapshot saved"
 msgstr ""
 
@@ -2595,24 +2741,24 @@ msgstr ""
 msgid "Specify a local IP address to be excluded from routing"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2141
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2324
 msgid "Specify local IP addresses or subnets whose traffic will always be routed through the configured route"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2048
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2231
 msgid "Specify remote URLs to download and use domain lists"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2117
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2300
 msgid "Specify remote URLs to download and use subnet lists"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2000
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2024
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2183
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2207
 msgid "Specify the path to the list file located on the router filesystem"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1466
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1537
 msgid "Spread out checks and subscription updates"
 msgstr ""
 
@@ -2632,7 +2778,7 @@ msgstr ""
 msgid "Stop NetShift"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:786
+#: src/netshift/tabs/dashboard/initController.ts:1041
 msgid "stopped answering, the automatic choice is on again"
 msgstr ""
 
@@ -2669,7 +2815,7 @@ msgstr ""
 msgid "Subscription update timed out"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:306
+#: src/netshift/tabs/dashboard/initController.ts:309
 msgid "Subscription updated"
 msgstr ""
 
@@ -2705,7 +2851,7 @@ msgstr ""
 msgid "Switching sing-box core, this may take a few minutes…"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:527
+#: src/netshift/tabs/dashboard/initController.ts:772
 msgid "System info"
 msgstr ""
 
@@ -2715,6 +2861,10 @@ msgstr ""
 
 #: src/netshift/tabs/diagnostic/checks/runNftCheck.ts:67
 msgid "Table exist"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1490
+msgid "Take NetShift out"
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:689
@@ -2743,8 +2893,8 @@ msgstr ""
 msgid "Testing..."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1832
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1922
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2015
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2105
 msgid "Text List"
 msgstr ""
 
@@ -2776,6 +2926,22 @@ msgstr ""
 msgid "The check could not be run"
 msgstr ""
 
+#: src/helpers/serverCheck.ts:128
+msgid "The check did not finish (its worker is gone)"
+msgstr ""
+
+#: src/helpers/serverCheck.ts:40
+msgid "the check did not finish in time"
+msgstr ""
+
+#: src/helpers/serverCheck.ts:19
+msgid "The check returned no result"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1671
+msgid "The ClientHello is rewritten into TLS records of 11-23 bytes each, the way Xray's finalmask does. Works where a plain split does not; the two cures can be combined."
+msgstr ""
+
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/connections.js:73
 msgid "The connection list is not available: is the service running?"
 msgstr ""
@@ -2800,7 +2966,9 @@ msgstr ""
 msgid "The domains of this section's lists are resolved by this server instead of the main one and are not sent through any tunnel (split DNS). Address, address:port or host/path for DoH"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1540
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1640
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1693
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1711
 msgid "The installed core (%s) does not know this option, so it is ignored."
 msgstr ""
 
@@ -2814,6 +2982,18 @@ msgstr ""
 
 #: src/helpers/autoUpdateStatus.ts:55
 msgid "the latest version"
+msgstr ""
+
+#: src/helpers/serverCheck.ts:65
+msgid "The live cure trial could not run; try enabling ClientHello cures manually."
+msgstr ""
+
+#: src/helpers/serverCheck.ts:21
+msgid "The live cure trial failed to run"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1437
+msgid "The master switch: takes NetShift out of the network entirely (traffic goes directly, as if NetShift were not installed) while keeping the configuration. A snapshot is taken on switching on; 'netshift panic off' brings the service back. Survives reboots."
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1139
@@ -2850,7 +3030,11 @@ msgstr ""
 msgid "The router has a global IPv6 address, IPv6 handling is off"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2197
+#: src/helpers/serverCheck.ts:93
+msgid "The section check exceeded its time budget."
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2380
 msgid "The section is completely ignored (routing, lists, subscriptions), but its settings are kept. Clear the checkbox to enable it again"
 msgstr ""
 
@@ -2862,36 +3046,59 @@ msgstr ""
 msgid "The section is not saved yet: save it first."
 msgstr ""
 
+#: src/helpers/serverCheck.ts:89
+msgid "The server did not accept a TCP connection; check the server address, port, and firewall."
+msgstr ""
+
 #: src/validators/validateDnsForward.ts:70
 msgid "The server must be an IP address, optionally with #port"
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1656
+msgid "The server's ClientHello is sent in several TCP segments (split at the SNI dots) so an inspector that drops whole greetings sees no full TLS record. Use when the check verdict is dpi_block and the greeting is dropped whole."
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1421
 msgid "The servers above are reached through the outbound of this section (a resolver that exists only inside the VPN or tunnel). If the outbound is not usable they are asked directly."
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:71
+#: src/helpers/serverCheck.ts:13
+msgid "The service is not running"
+msgstr ""
+
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:73
 msgid "The service will restart."
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:109
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:111
 msgid "The settings are kept every time the service starts successfully (the last ten). A snapshot brings them back after a change that broke the service."
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:80
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:82
 msgid "The snapshot could not be restored"
 msgstr ""
 
-#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:97
+#: src/netshift/tabs/diagnostic/partials/renderSnapshots.ts:99
 msgid "The snapshot could not be saved"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1520
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1725
+msgid "The SNI must be a domain name, not an IP address or URL."
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1722
+msgid "The SNI must be a single hostname without spaces."
+msgstr ""
+
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1620
 msgid "The subnets of this exclusion section never enter sing-box: the router sends them out directly, which saves CPU, especially with Global Proxy. Only subnets and IP lists are bypassed; domains still pass through sing-box."
 msgstr ""
 
+#: src/helpers/serverCheck.ts:23
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1498
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1502
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1572
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1602
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:424
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:427
 msgid "The test could not be run"
@@ -2901,7 +3108,7 @@ msgstr ""
 msgid "The tiles with the traffic, the total traffic, the system information and the services above the lists of servers. Turn them off to leave only the servers."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1481
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1552
 msgid "The URL the dashboard uses to measure server latency. Change it if the default is slow or blocked in your region."
 msgstr ""
 
@@ -2927,6 +3134,10 @@ msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:513
 msgid "This is a security trade-off: an attacker could intercept the fetch."
+msgstr ""
+
+#: src/helpers/serverCheck.ts:73
+msgid "This outbound does not use TLS (or uses QUIC), so ClientHello cures do not apply."
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:448
@@ -2974,7 +3185,7 @@ msgstr ""
 msgid "TLS and Reality fail with a wrong time: check NTP"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:461
+#: src/netshift/tabs/dashboard/initController.ts:706
 #: src/netshift/tabs/dashboard/partials/renderSections.ts:145
 #: src/netshift/tabs/dashboard/partials/renderSections.ts:146
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/connections.js:85
@@ -2994,12 +3205,24 @@ msgstr ""
 msgid "Traffic to these UDP ports never takes the tunnel (voice calls, games, NTP). Ports and ranges, separated by commas."
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:491
+#: src/netshift/tabs/dashboard/initController.ts:736
 msgid "Traffic Total"
 msgstr ""
 
 #: src/netshift/tabs/diagnostic/partials/renderWikiDisclaimer.ts:26
 msgid "Troubleshooting"
+msgstr ""
+
+#: src/helpers/serverCheck.ts:77
+msgid "Try enabling \"Cure: rewrite the TLS greeting into small records\"."
+msgstr ""
+
+#: src/helpers/serverCheck.ts:81
+msgid "Try enabling \"Cure: split the TLS greeting into TCP segments\"."
+msgstr ""
+
+#: src/helpers/serverCheck.ts:85
+msgid "Try enabling ClientHello cures (\"Cure: split the TLS greeting\" or \"Cure: rewrite the TLS greeting into small records\")."
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:653
@@ -3015,7 +3238,7 @@ msgid "TUIC needs a sing-box core built with QUIC"
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:65
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1684
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1867
 msgid "UDP (Unprotected DNS)"
 msgstr ""
 
@@ -3041,6 +3264,8 @@ msgstr ""
 #: src/netshift/tabs/manager/initController.ts:48
 #: src/netshift/tabs/manager/initController.ts:49
 #: src/netshift/tabs/manager/initController.ts:50
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1451
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:1496
 msgid "unknown"
 msgstr ""
 
@@ -3050,6 +3275,10 @@ msgstr ""
 
 #: src/netshift/api.ts:40
 msgid "Unknown error"
+msgstr ""
+
+#: src/helpers/serverCheck.ts:6
+msgid "Unknown section"
 msgstr ""
 
 #: src/netshift/tabs/manager/cards.ts:246
@@ -3063,7 +3292,7 @@ msgstr ""
 msgid "Update is available"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:724
+#: src/netshift/tabs/dashboard/initController.ts:979
 msgid "Update it in the Component Manager tab."
 msgstr ""
 
@@ -3087,7 +3316,11 @@ msgstr ""
 msgid "updated"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:323
+#: src/netshift/tabs/dashboard/partials/renderServerCheck.ts:139
+msgid "Updated: %s"
+msgstr ""
+
+#: src/netshift/tabs/dashboard/initController.ts:326
 msgid "Updating all subscriptions… this may take a minute"
 msgstr ""
 
@@ -3095,8 +3328,8 @@ msgstr ""
 msgid "Updating NetShift, this may take a few minutes; the page will reload…"
 msgstr ""
 
-#: src/netshift/tabs/dashboard/initController.ts:463
-#: src/netshift/tabs/dashboard/initController.ts:494
+#: src/netshift/tabs/dashboard/initController.ts:708
+#: src/netshift/tabs/dashboard/initController.ts:739
 msgid "Uplink"
 msgstr ""
 
@@ -3182,23 +3415,23 @@ msgstr ""
 msgid "Use this only when the router has working IPv6 connectivity."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1565
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1748
 msgid "Use with Exclusion sections to route specific domains directly."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1840
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2023
 msgid "User Domains"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1869
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2052
 msgid "User Domains List"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1930
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2113
 msgid "User Subnets"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1957
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2140
 msgid "User Subnets List"
 msgstr ""
 
@@ -3238,8 +3471,8 @@ msgstr ""
 msgid "Valid"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1902
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1989
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2085
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:2172
 msgid "Validation errors:"
 msgstr ""
 
@@ -3279,11 +3512,11 @@ msgstr ""
 msgid "WAN interface for the EDNS Client Subnet"
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1768
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1951
 msgid "Warning: %s cannot be used together with %s. Previous selections have been removed."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1787
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1970
 msgid "Warning: Russia inside can only be used with %s. %s already in Russia inside and have been removed from selection."
 msgstr ""
 
@@ -3295,7 +3528,7 @@ msgstr ""
 msgid "When a server picked by hand stops answering (three checks in a row, every 30 seconds), go back to the automatic choice (the fastest server) and say so on the dashboard. Needs the automatic group, so it works with URLTest lists and subscriptions; it does nothing together with the list-order mode."
 msgstr ""
 
-#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1561
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1744
 msgid "When enabled, traffic not matching any other section's lists will go through this proxy."
 msgstr ""
 
@@ -3319,6 +3552,10 @@ msgstr ""
 msgid "Where will a request go"
 msgstr ""
 
+#: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:1541
+msgid "Whether this section's server answers: the latency probe through the tunnel and one TCP connect. A dpi_block verdict means the provider drops or freezes the TLS greeting — the suggested cure (fragment, record fragments or an SNI mask) is below. For TLS proxy sections where cures are not already enabled, fragment cures are tested on a live connection before being suggested."
+msgstr ""
+
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:490
 msgid "Which subscription format (client) to fetch first. Auto uses the default order. Choose Xray JSON (Happ) when your panel only exposes some nodes (e.g. xhttp) under a Happ-like client, or Sing-box to prefer the sing-box format."
 msgstr ""
@@ -3333,6 +3570,10 @@ msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/settings.js:701
 msgid "With several WAN interfaces choose the one whose address represents you. Automatic uses the first working one."
+msgstr ""
+
+#: src/helpers/serverCheck.ts:32
+msgid "works (%s ms)"
 msgstr ""
 
 #: ../luci-app-netshift/htdocs/luci-static/resources/view/netshift/section.js:495

@@ -60,6 +60,9 @@ export namespace NetShift {
     CHECK_FAKEIP = 'check_fakeip',
     CHECK_ENVIRONMENT = 'check_environment',
     CHECK_ROUTE = 'check_route',
+    CHECK_SERVER = 'check_server',
+    CHECK_SERVERS = 'check_servers',
+    PANIC = 'panic',
     PREVIEW_SUBSCRIPTION_FILTER = 'preview_subscription_filter',
     SUPPORT_REPORT = 'support_report',
     GET_UPDATE_NOTICE = 'get_update_notice',
@@ -133,6 +136,7 @@ export namespace NetShift {
     isSubscription?: boolean;
     sectionName?: string;
     subscriptionSourceSection?: string;
+    connectionType?: string;
   }
 
   export interface ConfigProxyUrlTestSection {
@@ -311,6 +315,61 @@ export namespace NetShift {
   export interface GetStatus {
     enabled: number;
     status: string;
+  }
+
+  export interface ServerCheckCureTrial {
+    tried: boolean;
+    helped: boolean;
+    cure?: string;
+    error_code?: string;
+  }
+
+  export interface ServerCheckResult {
+    error_code?: string;
+    section?: string;
+    outbound?: string;
+    server?: string;
+    port?: number;
+    delay_ms?: number;
+    tcp_ok?: boolean;
+    verdict?: 'works' | 'dpi_block' | 'no_answer';
+    suggestion_code?: string;
+    cure?: {
+      fragment: boolean;
+      record_fragment: boolean;
+      no_mlkem: boolean;
+      spoof: boolean;
+    };
+    // The live ClientHello-cure trial (check_server): whether a cure was
+    // tried on a one-shot core instance, whether one really carried a
+    // request, and which one ("record_fragment" / "fragment").
+    cure_trial?: ServerCheckCureTrial;
+  }
+
+  // One section's line in the "check all servers" report: the check_server
+  // output, or a section the job gave up on (over its time budget).
+  export interface ServersCheckReportEntry
+    extends Omit<ServerCheckResult, 'verdict'> {
+    verdict?: ServerCheckResult['verdict'] | 'timeout';
+  }
+
+  // The "check all servers" job (netshift check_servers start/report): every
+  // proxy section checked one at a time, the report rewritten after each.
+  export interface ServersCheckReport {
+    running: boolean;
+    // Set by `start`: a run was started (an already-running job answers false).
+    started?: boolean;
+    started_at?: number;
+    updated_at?: number;
+    pid?: number;
+    total: number;
+    done: number;
+    results: ServersCheckReportEntry[];
+    message_code?: string;
+  }
+
+  export interface PanicStatus {
+    panic: boolean;
   }
 
   export interface GetSingBoxStatus {

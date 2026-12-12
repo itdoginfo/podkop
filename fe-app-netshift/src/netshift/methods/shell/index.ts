@@ -112,6 +112,47 @@ export const NetShiftShellMethods = {
       // Replaying the rules runs the core a few times: do not hold other calls.
       { nobatch: true },
     ),
+  // Synchronous verdict (<18s worst case: 2s group + 4s latency + 2s TCP +
+  // up to two ~5s live cure trials), well below rpcd's ~30s RPC wall.
+  checkServer: async (section: string) =>
+    callBaseMethod<NetShift.ServerCheckResult>(
+      NetShift.AvailableMethods.CHECK_SERVER,
+      [section],
+      undefined,
+      { nobatch: true, timeout: 25000 },
+    ),
+  // The dashboard's "Check all servers": start the background job that checks
+  // every proxy section one at a time (25s per-section budget) and read its
+  // live report.
+  checkServersStart: async () =>
+    callBaseMethod<NetShift.ServersCheckReport>(
+      NetShift.AvailableMethods.CHECK_SERVERS,
+      ['start'],
+      undefined,
+      { nobatch: true, timeout: 15000 },
+    ),
+  checkServersReport: async () =>
+    callBaseMethod<NetShift.ServersCheckReport>(
+      NetShift.AvailableMethods.CHECK_SERVERS,
+      ['report'],
+      undefined,
+      { nobatch: true, timeout: 15000 },
+    ),
+  panicStatus: async () =>
+    callBaseMethod<NetShift.PanicStatus>(
+      NetShift.AvailableMethods.PANIC,
+      ['status'],
+      undefined,
+      { nobatch: true },
+    ),
+  panicSet: async (on: boolean) =>
+    callBaseMethod<NetShift.PanicStatus>(
+      NetShift.AvailableMethods.PANIC,
+      [on ? 'on' : 'off'],
+      undefined,
+      // on stops the whole service (and takes a snapshot): slow, not batchable.
+      { nobatch: true, timeout: 30000 },
+    ),
   previewSubscriptionFilter: async (section: string, overrides: string) =>
     callBaseMethod<NetShift.SubscriptionFilterPreview>(
       NetShift.AvailableMethods.PREVIEW_SUBSCRIPTION_FILTER,

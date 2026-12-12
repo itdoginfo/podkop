@@ -53,6 +53,7 @@ function readOnlyCommand(command: string, args: string[]): string {
   if (
     READ_COMMANDS.has(args[0]) ||
     (args[0] === 'config_snapshot' && args[1] === 'list') ||
+    (args[0] === 'panic' && args[1] === 'status') ||
     (args[0] === 'clash_api' && READ_CLASH_COMMANDS.has(args[1]))
   ) {
     return '/usr/bin/netshift-read';
