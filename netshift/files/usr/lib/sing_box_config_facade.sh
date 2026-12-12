@@ -1187,7 +1187,7 @@ sing_box_cf_prepare_subscription_batch() {
           ] as $kept
         # Assign unique tags using a deterministic dedup pass. $state.used is a
         # set (object) of tags already taken, seeded with the existing config tags.
-        | reduce range(0; ($kept | length)) as $i (
+        | (reduce range(0; ($kept | length)) as $i (
             {used: ($existing | map({(.): true}) | add // {}), out: []};
             . as $state
             | $kept[$i] as $entry
@@ -1234,7 +1234,7 @@ sing_box_cf_prepare_subscription_batch() {
                       else . end
                 )
               }]
-          ) as $resolved
+          )) as $resolved
         | {
             outbounds: [$resolved.out[].outbound],
             tags: [$resolved.out[].tag],
