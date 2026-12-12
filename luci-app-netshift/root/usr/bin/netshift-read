@@ -11,6 +11,9 @@ get_status | get_sing_box_status | get_core_capabilities | get_geoip_flags | get
 config_snapshot)
     [ "$#" -eq 2 ] && [ "$2" = list ] || exit 1
     ;;
+panic)
+    [ "$#" -eq 2 ] && [ "$2" = status ] || exit 1
+    ;;
 clash_api)
     case "${2:-}" in
     get_proxies | get_connections) [ "$#" -eq 2 ] || exit 1 ;;

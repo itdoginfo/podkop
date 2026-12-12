@@ -229,6 +229,29 @@ SB_EXTENDED_VLESS_ENCRYPTION_MIN="2.0.0"
 # REALITY servers on Xray-core >= 26.9.8 require). Older extended builds and
 # stock sing-box do not know the field and would fail `sing-box check`.
 SB_EXTENDED_REALITY_MLKEM_MIN="2.7.2"
+# ── Client TLS cures (options inside the outbound tls object) ────────────────
+# ClientHello fragmentation cures a server whose TLS greeting the provider
+# drops whole: `fragment` splits the ClientHello into several TCP segments
+# (split at the SNI dots, each fragment waits for the ACK), `record_fragment`
+# rewrites it into TLS records of 11-23 bytes. Both are known since sing-box
+# 1.12.0, but up to 1.12.x the fragmenting wrapper is only installed when
+# record_fragment is set: `fragment` ALONE is silently ignored there. From
+# 1.13.0 the wrapper is installed for fragment alone, so on older cores a
+# fragment cure always writes both fields (a record rewrite next to a TCP
+# split changes nothing for the split itself).
+SB_TLS_FRAGMENT_STANDALONE_MIN="1.13.0"
+# First sing-box with `curve_preferences` on the client TLS (the no-MLKEM cure:
+# offering X25519 without the X25519MLKEM768 key share that some DPI setups
+# freeze). Only effective on non-uTLS, non-REALITY TLS (utls_client ignores it).
+SB_TLS_CURVE_PREFS_MIN="1.13.0"
+# First sing-box with the SNI mask (`spoof`/`spoof_method`): a forged TLS
+# ClientHello carrying a whitelisted SNI is injected before the real one, so an
+# SNI-allowing middlebox lets the connection pass. Needs 1.14.0, non-REALITY TLS
+# with a valid domain SNI, and root privileges.
+SB_TLS_SPOOF_MIN="1.14.0"
+# Default spoofing method for the mask cure (the first row of the upstream
+# table; wrong-sequence works everywhere the mask does).
+SB_TLS_SPOOF_METHOD="wrong-sequence"
 # ── sing-box extended lite (third core variant) ─────────────────────
 # Version suffix that marks a lite build: the release tag and the version
 # banner of the binary are the upstream extended tag plus this suffix
@@ -330,7 +353,7 @@ UPDATES_NETSHIFT_NOTES_MAX=24000
 # (applyconfig.sh). shutdown_correctly is flipped by the service itself.
 # Read only while the service runs: by the monitor (it loads the configuration anew on every
 # check cycle), by the dashboard, or when a component is installed.
-CONFIG_NO_RESTART_OPTIONS="update_notice shutdown_correctly latency_test_url priority_check_interval priority_mode pin_guard wget_ipv4_mode sing_box_extended_arm_build sing_box_lite_build auto_update auto_update_netshift auto_update_sing_box auto_update_on_boot auto_update_interval auto_update_time update_repo update_mirror dashboard_widgets"
+CONFIG_NO_RESTART_OPTIONS="update_notice shutdown_correctly latency_test_url priority_check_interval priority_mode pin_guard wget_ipv4_mode sing_box_extended_arm_build sing_box_lite_build auto_update auto_update_netshift auto_update_sing_box auto_update_on_boot auto_update_interval auto_update_time update_repo update_mirror dashboard_widgets panic_mode"
 CONFIG_APPLIED_HASH_FILE="/tmp/netshift-applied-config.hash"
 NETSHIFT_INIT="/etc/init.d/netshift"
 # tmpfs backup of /etc/config/netshift taken before the self-update package
@@ -523,6 +546,14 @@ AUTO_UPDATE_BOOT_DELAY=180
 AUTO_UPDATE_BOOT_WINDOW=600
 AUTO_UPDATE_INTERVAL_DEFAULT="1d"
 AUTO_UPDATE_TIME_DEFAULT="04:30"
+# Server check (check_server / check_servers): the report of the background
+# "check every section's server" job (check_servers start/report), the budget one
+# section's check may take before it is marked timed out, and the port range the
+# one-shot cure-trial instances listen on.
+SERVER_CHECK_STATE_FILE="/tmp/netshift-server-check.json"
+SERVER_CHECK_SECTION_BUDGET_SECONDS=25
+SERVER_CHECK_TRIAL_PORT_BASE=16480
+SERVER_CHECK_TRIAL_PORT_SPAN=200
 # How long a just-updated NetShift may take to work again: attempts x seconds.
 AUTO_UPDATE_HEALTH_ATTEMPTS=9
 AUTO_UPDATE_HEALTH_INTERVAL=10

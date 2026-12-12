@@ -1501,6 +1501,10 @@ sing_box_cm_set_tls_for_outbound() {
     local reality_short_id="$8"
     local reality_mlkem="${9:-}"
     local cipher_suites="${10:-null}"
+    local fragment="${11:-}"
+    local record_fragment="${12:-}"
+    local curve_preferences="${13:-}"
+    local spoof_sni="${14:-}"
 
     [ -n "$cipher_suites" ] || cipher_suites="null"
 
@@ -1514,6 +1518,11 @@ sing_box_cm_set_tls_for_outbound() {
         --arg utls_fingerprint "$utls_fingerprint" \
         --arg reality_public_key "$reality_public_key" \
         --arg reality_short_id "$reality_short_id" \
+        --arg fragment "$fragment" \
+        --arg record_fragment "$record_fragment" \
+        --arg curve_preferences "$curve_preferences" \
+        --arg spoof_sni "$spoof_sni" \
+        --arg spoof_method "${SB_TLS_SPOOF_METHOD:-wrong-sequence}" \
         '.outbounds |= map(
             if .tag == $tag then
                 . + {
@@ -1539,6 +1548,10 @@ sing_box_cm_set_tls_for_outbound() {
                                elif $reality_mlkem == "false" then {support_x25519mlkem768: false}
                                else {} end))
                         } else {} end)
+                        + (if $fragment == "true" then {fragment: true} else {} end)
+                        + (if $record_fragment == "true" then {record_fragment: true} else {} end)
+                        + (if $curve_preferences != "" then {curve_preferences: ($curve_preferences | fromjson)} else {} end)
+                        + (if $spoof_sni != "" then {spoof: $spoof_sni, spoof_method: $spoof_method} else {} end)
                     )
                 }
             else

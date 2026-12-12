@@ -8,7 +8,7 @@
 # ("manual"); the newest SNAPSHOT_KEEP are kept, an unchanged configuration does
 # not make a new one.
 
-SNAPSHOT_LABELS="auto manual before-restore"
+SNAPSHOT_LABELS="auto manual before-restore panic"
 
 # Is the snapshot id one we could have written? "<digits>-<label>"
 snapshot_id_is_valid() {

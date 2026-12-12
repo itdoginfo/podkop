@@ -73,6 +73,11 @@ config settings 'settings'
         # release. Before downgrading to a version without this option, release
         # it first (or run `nft delete table inet NetShiftGuard`).
         option block_leaks '0'
+        # Panic mode (master "everything direct" switch): while '1' the service
+        # does not come up at all and the traffic goes out directly. Set with
+        # `netshift panic on`, cleared with `netshift panic off` (which starts
+        # the service again). Survives reboots until switched off.
+        option panic_mode '0'
         # Stable timing spread in percent: 0 disables it; 15, 25 and 40 enable it.
         option check_jitter '0'
         # Opt in to direct IPv4 egress from ports forwarded to LAN clients.
@@ -88,6 +93,24 @@ config section 'main'
         option enable_udp_over_tcp '0'
         option global_proxy '0'
         option reality_mlkem '0'
+        # ClientHello cures for a server whose TLS greeting the provider drops
+        # whole or freezes (the section's dashboard check says "no TLS"/"freeze"):
+        #   cure_fragment        - split the greeting into TCP segments (SNI dots)
+        #   cure_record_fragment - rewrite it into TLS records of 11-23 bytes
+        # Both work on every supported core; the two can be combined. Cures
+        # apply to VLESS/VMess/Trojan/AnyTLS TLS links (hysteria2/tuic speak
+        # QUIC and are left alone).
+        #   cure_no_mlkem        - offer X25519 without the X25519MLKEM768 key
+        #                          share (some DPI setups freeze post-quantum
+        #                          ClientHello; sing-box 1.13.0+, non-uTLS/REALITY)
+        #   cure_spoof_sni       - inject a forged ClientHello with a whitelisted
+        #                          SNI before the real one (sing-box 1.14.0+,
+        #                          non-REALITY TLS with domain SNI; sing-box runs
+        #                          as root, which the mask needs)
+        #option cure_fragment '0'
+        #option cure_record_fragment '0'
+        #option cure_no_mlkem '0'
+        #option cure_spoof_sni 'youtube.com'
         list community_lists 'russia_inside'
         #option user_domain_list_type 'dynamic'
         #list user_domains '2ip.ru'

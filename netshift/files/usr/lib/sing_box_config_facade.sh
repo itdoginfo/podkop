@@ -629,6 +629,79 @@ _hy2_dedupe_ports() {
     printf '%s' "$out"
 }
 
+# Resolve per-section ClientHello TLS cure flags for one outbound.
+# Sets _CURE_FRAGMENT, _CURE_RECORD_FRAGMENT, _CURE_CURVES, _CURE_SPOOF.
+# Arguments:
+#   $1 - outbound_tag (for warn logs)
+#   $2 - scheme (e.g. vless, vmess, trojan, anytls, hysteria2, tuic)
+#   $3 - server_name (SNI)
+#   $4 - fingerprint (uTLS fp, non-empty when uTLS is enabled)
+#   $5 - public_key (REALITY pbk, non-empty when REALITY is enabled)
+#   $6 - want_mlkem (1 when reality_mlkem is active on this link, 0 otherwise)
+_resolve_tls_cure_flags() {
+    local outbound_tag="$1"
+    local scheme="$2"
+    local server_name="$3"
+    local fingerprint="$4"
+    local public_key="$5"
+    local want_mlkem="${6:-0}"
+    local sb_version=""
+
+    _CURE_FRAGMENT=""
+    _CURE_RECORD_FRAGMENT=""
+    _CURE_CURVES=""
+    _CURE_SPOOF=""
+
+    case "$scheme" in
+    hysteria | hysteria2 | hy2 | tuic)
+        # QUIC-based protocols have no TCP ClientHello on the wire.
+        return 0
+        ;;
+    esac
+
+    if [ "${NETSHIFT_TLS_CURE_FRAGMENT:-0}" = "1" ] ||
+        [ "${NETSHIFT_TLS_CURE_NO_MLKEM:-0}" = "1" ] ||
+        [ -n "${NETSHIFT_TLS_CURE_SPOOF:-}" ]; then
+        sb_version="$(get_sing_box_version)"
+    fi
+
+    if [ "${NETSHIFT_TLS_CURE_FRAGMENT:-0}" = "1" ]; then
+        _CURE_FRAGMENT="true"
+        # Up to 1.12.x sing-box installs the fragmenting wrapper only when
+        # record_fragment is set: fragment alone does nothing there.
+        if ! is_min_package_version "$sb_version" "$SB_TLS_FRAGMENT_STANDALONE_MIN"; then
+            _CURE_RECORD_FRAGMENT="true"
+        fi
+    fi
+    if [ "${NETSHIFT_TLS_CURE_RECORD_FRAGMENT:-0}" = "1" ]; then
+        _CURE_RECORD_FRAGMENT="true"
+    fi
+
+    if [ "${NETSHIFT_TLS_CURE_NO_MLKEM:-0}" = "1" ]; then
+        if [ "$want_mlkem" = "1" ]; then
+            log "Section TLS cure: cure_no_mlkem skipped for '$outbound_tag' (conflicts with reality_mlkem=1)" "warn"
+        elif [ -n "$public_key" ] || [ -n "$fingerprint" ]; then
+            log "Section TLS cure: cure_no_mlkem skipped for '$outbound_tag' (curve_preferences has no effect with uTLS or REALITY)" "warn"
+        elif is_min_package_version "$sb_version" "$SB_TLS_CURVE_PREFS_MIN"; then
+            _CURE_CURVES='["X25519","P256"]'
+        fi
+    fi
+
+    if [ -n "${NETSHIFT_TLS_CURE_SPOOF:-}" ]; then
+        local sni_lower
+        sni_lower="$(printf '%s' "$server_name" | tr 'A-Z' 'a-z')"
+        if [ -n "$public_key" ]; then
+            log "Section TLS cure: cure_spoof_sni skipped for '$outbound_tag' (spoof is unsupported in REALITY)" "warn"
+        elif [ -z "$server_name" ] || is_ipv4 "$server_name" || is_ipv6 "$server_name" || ! is_domain "$sni_lower"; then
+            log "Section TLS cure: cure_spoof_sni skipped for '$outbound_tag' (requires a valid domain server_name, got '${server_name:-empty}')" "warn"
+        elif [ "$sni_lower" = "$(printf '%s' "$NETSHIFT_TLS_CURE_SPOOF" | tr 'A-Z' 'a-z')" ]; then
+            log "Section TLS cure: cure_spoof_sni skipped for '$outbound_tag' (spoof SNI must differ from server_name '$server_name')" "warn"
+        elif is_min_package_version "$sb_version" "$SB_TLS_SPOOF_MIN"; then
+            _CURE_SPOOF="$NETSHIFT_TLS_CURE_SPOOF"
+        fi
+    fi
+}
+
 _add_outbound_security() {
     local config="$1"
     local outbound_tag="$2"
@@ -740,6 +813,9 @@ _add_outbound_security() {
             esac
         fi
 
+        local _CURE_FRAGMENT _CURE_RECORD_FRAGMENT _CURE_CURVES _CURE_SPOOF
+        _resolve_tls_cure_flags "$outbound_tag" "$scheme" "$sni" "$fingerprint" "$public_key" "$want_mlkem"
+
         config=$(
             sing_box_cm_set_tls_for_outbound \
                 "$config" \
@@ -751,7 +827,11 @@ _add_outbound_security() {
                 "$public_key" \
                 "$short_id" \
                 "$reality_mlkem" \
-                "$cipher_suites"
+                "$cipher_suites" \
+                "$_CURE_FRAGMENT" \
+                "$_CURE_RECORD_FRAGMENT" \
+                "$_CURE_CURVES" \
+                "$_CURE_SPOOF"
         )
         ;;
     # No security: the link says so (none), or does not say anything (a vless/vmess/ss
@@ -961,6 +1041,8 @@ _add_vmess_transport_and_security() {
         server_name="$sni"
         [ -n "$server_name" ] || server_name="$server"
         alpn_json=$(comma_string_to_json_array "$alpn")
+        local _CURE_FRAGMENT _CURE_RECORD_FRAGMENT _CURE_CURVES _CURE_SPOOF
+        _resolve_tls_cure_flags "$outbound_tag" "vmess" "$server_name" "$fp" "" "0"
         config=$(
             sing_box_cm_set_tls_for_outbound \
                 "$config" \
@@ -970,7 +1052,13 @@ _add_vmess_transport_and_security() {
                 "$([ "$alpn_json" = "[]" ] && echo null || echo "$alpn_json")" \
                 "$fp" \
                 "" \
-                ""
+                "" \
+                "" \
+                "" \
+                "$_CURE_FRAGMENT" \
+                "$_CURE_RECORD_FRAGMENT" \
+                "$_CURE_CURVES" \
+                "$_CURE_SPOOF"
         )
     fi
 
@@ -1075,6 +1163,8 @@ sing_box_cf_prepare_subscription_batch() {
     local reality_mlkem="false"
     local reality_mlkem_core="false"
     local param_filter="${SUBSCRIPTION_PARAM_FILTER:-}"
+    local cure_fragment="false" cure_record_fragment="false" cure_standalone="false"
+    local cure_curves="false" cure_spoof="" sb_version=""
 
     [ -n "$include_keywords_json" ] || include_keywords_json="[]"
     [ -n "$exclude_keywords_json" ] || exclude_keywords_json="[]"
@@ -1094,6 +1184,29 @@ sing_box_cf_prepare_subscription_batch() {
         reality_mlkem_core="true"
     fi
 
+    if [ "${NETSHIFT_TLS_CURE_FRAGMENT:-0}" = "1" ] ||
+        [ "${NETSHIFT_TLS_CURE_NO_MLKEM:-0}" = "1" ] ||
+        [ -n "${NETSHIFT_TLS_CURE_SPOOF:-}" ]; then
+        sb_version="$(get_sing_box_version)"
+    fi
+    if [ "${NETSHIFT_TLS_CURE_FRAGMENT:-0}" = "1" ]; then
+        cure_fragment="true"
+        if is_min_package_version "$sb_version" "$SB_TLS_FRAGMENT_STANDALONE_MIN"; then
+            cure_standalone="true"
+        fi
+    fi
+    if [ "${NETSHIFT_TLS_CURE_RECORD_FRAGMENT:-0}" = "1" ]; then
+        cure_record_fragment="true"
+    fi
+    if [ "${NETSHIFT_TLS_CURE_NO_MLKEM:-0}" = "1" ] &&
+        is_min_package_version "$sb_version" "$SB_TLS_CURVE_PREFS_MIN"; then
+        cure_curves="true"
+    fi
+    if [ -n "${NETSHIFT_TLS_CURE_SPOOF:-}" ] &&
+        is_min_package_version "$sb_version" "$SB_TLS_SPOOF_MIN"; then
+        cure_spoof="$NETSHIFT_TLS_CURE_SPOOF"
+    fi
+
     # The working config is fed on stdin (POSIX-safe, no process substitution);
     # the subscription JSON is slurped from its file path.
     printf '%s' "$config" | jq -c \
@@ -1102,6 +1215,12 @@ sing_box_cf_prepare_subscription_batch() {
         --argjson extended "$sing_box_extended" \
         --argjson reality_mlkem "$reality_mlkem" \
         --argjson reality_mlkem_core "$reality_mlkem_core" \
+        --argjson cure_fragment "$cure_fragment" \
+        --argjson cure_record_fragment "$cure_record_fragment" \
+        --argjson cure_standalone "$cure_standalone" \
+        --argjson cure_curves "$cure_curves" \
+        --arg cure_spoof "$cure_spoof" \
+        --arg cure_spoof_method "${SB_TLS_SPOOF_METHOD:-wrong-sequence}" \
         --argjson include_keywords "$include_keywords_json" \
         --argjson exclude_keywords "$exclude_keywords_json" \
         --argjson param_filter "$param_filter" '
@@ -1231,6 +1350,41 @@ sing_box_cf_prepare_subscription_batch() {
                                   then .tls.reality.support_x25519mlkem768 = true
                                   else del(.tls.reality.support_x25519mlkem768) end)
                             else del(.tls.reality.support_x25519mlkem768) end)
+                      else . end
+                    # Per-section ClientHello cures. Only TCP-TLS nodes: hysteria
+                    # and tuic speak QUIC, where a TCP split has no target.
+                    # curve_preferences is skipped on uTLS/REALITY nodes;
+                    # spoof is skipped on REALITY, missing/IP SNI, or same SNI.
+                    | if ((.tls | type) == "object")
+                           and ((.tls.enabled // false) == true)
+                           and ((.type // "") as $t
+                                | (($t == "hysteria") or ($t == "hysteria2") or ($t == "hy2") or ($t == "tuic") | not))
+                      then
+                        (if $cure_fragment
+                          then (if $cure_standalone
+                                 then (.tls.fragment = true)
+                                 else (.tls.fragment = true | .tls.record_fragment = true)
+                               end)
+                          else . end)
+                        | (if $cure_record_fragment then (.tls.record_fragment = true) else . end)
+                        | (if $cure_curves
+                              and ((.tls.utls.enabled // false) == false)
+                              and ((.tls.reality.enabled // false) == false)
+                              and ((.tls.curve_preferences // []) | length == 0)
+                              and ((.tls.reality.support_x25519mlkem768 // false) == false)
+                            then (.tls.curve_preferences = ["X25519","P256"])
+                            else . end)
+                        | (if ($cure_spoof | length) > 0
+                              and ((.tls.reality.enabled // false) == false)
+                              and ((.tls.server_name // "") as $sn
+                                   | (($sn | length) > 0)
+                                     and ($sn != $cure_spoof)
+                                     and (($sn | contains(":")) | not)
+                                     and ((($sn | split(".")) as $p
+                                          | (($p | length) == 4)
+                                            and all($p[]; (length > 0 and length <= 3 and (explode | all(. >= 48 and . <= 57))))) | not))
+                            then (.tls.spoof = $cure_spoof | .tls.spoof_method = $cure_spoof_method)
+                            else . end)
                       else . end
                 )
               }]

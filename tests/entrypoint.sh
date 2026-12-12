@@ -11865,6 +11865,621 @@ SUBEOF
 }
 
 # ─────────────────────────────────────────────────────────────────
+# Checks the set_section_tls_cure gates, link path, and subscription batch patch.
+test_tls_cure() {
+    header "ClientHello cures (fragment / record_fragment / no_mlkem / spoof)"
+
+    local lib="${NETSHIFT_LIB_DIR}"
+    local bin="${NETSHIFT_SRC}/usr/bin/netshift"
+    local f
+    for f in constants.sh helpers.sh sing_box_config_manager.sh sing_box_config_facade.sh helpers.jq; do
+        if [ ! -r "$lib/$f" ]; then
+            skip "tls_cure - $f not found"
+            return
+        fi
+    done
+    if [ ! -r "$bin" ] || ! command -v jq > /dev/null 2>&1; then
+        skip "tls_cure - bin/netshift or jq not found"
+        return
+    fi
+    mkdir -p /usr/lib/netshift
+    for f in constants.sh helpers.sh sing_box_config_manager.sh sing_box_config_facade.sh helpers.jq; do
+        ln -sf "$lib/$f" "/usr/lib/netshift/$f"
+    done
+
+    local tc_log="/tmp/netshift-tlscure-$$.log"
+    local out
+    out="$(
+        TC_LOG="$tc_log"
+        : > "$TC_LOG"
+        log() { printf '[%s] %s\n' "${2:-info}" "$1" >> "$TC_LOG"; }
+        echolog() { log "$1" "${2:-info}"; }
+        nolog() { :; }
+        . "$lib/constants.sh"
+        . "$lib/helpers.sh"
+        NETSHIFT_LIB="$lib"
+        . "$lib/sing_box_config_manager.sh"
+        . "$lib/sing_box_config_facade.sh"
+        eval "$(awk -v f="set_section_tls_cure" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "$bin")"
+
+        config_get() {
+            local _v
+            eval "_v=\"\${TC_${2}_${3}:-}\""
+            [ -n "$_v" ] || case "$3" in
+            connection_type) _v="${TC_conn:-proxy}" ;;
+            proxy_config_type) _v="${TC_ptype:-url}" ;;
+            cure_spoof_sni) _v="${TC_s_cure_spoof_sni:-}" ;;
+            esac
+            eval "$1=\"\$_v\""
+        }
+        config_get_bool() {
+            local _v
+            eval "_v=\"\${TC_${2}_${3}:-}\""
+            [ -n "$_v" ] || _v="$4"
+            case "$_v" in 1 | on | true | yes | enabled) _v=1 ;; *) _v=0 ;; esac
+            eval "$1=\"\$_v\""
+        }
+
+        gates() {
+            NETSHIFT_SING_BOX_VERSION="$1"
+            TC_s_cure_fragment="${2:-}"
+            TC_s_cure_record_fragment="${3:-}"
+            TC_s_cure_no_mlkem="${4:-}"
+            TC_s_cure_spoof_sni="${5:-}"
+            : > "$TC_LOG"
+            set_section_tls_cure s
+        }
+        flags() { printf '%s%s%s[%s]' "$NETSHIFT_TLS_CURE_FRAGMENT" "$NETSHIFT_TLS_CURE_RECORD_FRAGMENT" "$NETSHIFT_TLS_CURE_NO_MLKEM" "$NETSHIFT_TLS_CURE_SPOOF"; }
+
+        gates 1.14.1-extended-2.7.3 1 0 1 mask.example
+        echo "gates-all-on:$(flags)"
+        gates 1.14.1 "" "" "" "1.2.3.4"
+        echo "gates-invalid-spoof-ip:$(flags):$(grep -c 'not a valid domain name' "$TC_LOG")"
+        gates 1.14.1 "" "" "" "https://bad.example"
+        echo "gates-invalid-spoof-url:$(flags):$(grep -c 'not a valid domain name' "$TC_LOG")"
+        gates 1.12.22 1 "" 1 mask.example
+        echo "gates-stock-1.12-fragment-record:$(flags)"
+        echo "gates-stock-1.12-info:$(grep -q "also rewrites the greeting into records" "$TC_LOG" && echo yes || echo no)"
+        echo "gates-stock-1.12-mlkem-skipped:$(grep -q "cure_no_mlkem needs sing-box" "$TC_LOG" && echo yes || echo no)"
+        gates 1.12.22 "" "" "" mask.example
+        echo "gates-stock-1.12-spoof-skipped:$(grep -q "cure_spoof_sni needs sing-box" "$TC_LOG" && echo yes || echo no)"
+        gates 1.14.1 "" "" "" ""
+        echo "gates-off-silent:$([ -s "$TC_LOG" ] && echo no || echo yes)"
+        TC_conn="vpn"
+        gates 1.14.1 1 1 1 mask.example
+        echo "gates-vpn-section-empty:$(flags)"
+
+        LINK_T='vless://11111111-2222-3333-4444-555555555555@t.example.com:443?encryption=none&security=tls&sni=t.example.com&type=tcp'
+        LINK_UTLS='vless://11111111-2222-3333-4444-555555555555@u.example.com:443?encryption=none&security=tls&sni=u.example.com&fp=chrome&type=tcp'
+        LINK_IP_SNI='vless://11111111-2222-3333-4444-555555555555@1.2.3.4:443?encryption=none&security=tls&sni=1.2.3.4&type=tcp'
+        LINK_SAME_SNI='vless://11111111-2222-3333-4444-555555555555@mask.example:443?encryption=none&security=tls&sni=mask.example&type=tcp'
+        LINK_HY2='hysteria2://pw@h.example.com:443/?sni=h.example.com'
+        LINK_R='vless://11111111-2222-3333-4444-555555555555@r.example.com:443?encryption=none&flow=xtls-rprx-vision&fp=chrome&pbk=jNXHt1yRo0vDuchQlIP6Z0ZvjT3KtzVI-T4E7RoLJS0&security=reality&sid=0123abcd&sni=r.example.com&type=tcp'
+        base='{"outbounds":[]}'
+        fields() { printf '%s' "$1" | jq -r '.outbounds[0].tls | [.fragment // "absent", .record_fragment // "absent", ((.curve_preferences // []) | join("+")) // "absent", .spoof // "absent"] | @tsv'; }
+
+        NETSHIFT_TLS_CURE_FRAGMENT=1
+        NETSHIFT_SING_BOX_VERSION="1.14.1"
+        echo "link-1.14-fragment-only:$(fields "$(sing_box_cf_add_proxy_outbound "$base" t "$LINK_T" 0)" | tr '\t' ',')"
+        NETSHIFT_SING_BOX_VERSION="1.12.22"
+        echo "link-1.12-fragment-plus-record:$(fields "$(sing_box_cf_add_proxy_outbound "$base" t "$LINK_T" 0)" | tr '\t' ',')"
+        NETSHIFT_TLS_CURE_RECORD_FRAGMENT=1
+        NETSHIFT_SING_BOX_VERSION="1.14.1"
+        echo "link-record-explicit:$(fields "$(sing_box_cf_add_proxy_outbound "$base" t "$LINK_T" 0)" | tr '\t' ',')"
+        NETSHIFT_TLS_CURE_RECORD_FRAGMENT=0
+        NETSHIFT_TLS_CURE_NO_MLKEM=1
+        echo "link-no-mlkem-curves:$(fields "$(sing_box_cf_add_proxy_outbound "$base" t "$LINK_T" 0)" | tr '\t' ',')"
+        : > "$TC_LOG"
+        echo "link-utls-no-mlkem-skipped:$(fields "$(sing_box_cf_add_proxy_outbound "$base" u "$LINK_UTLS" 0)" | tr '\t' ','):$(grep -c 'has no effect with uTLS' "$TC_LOG")"
+        NETSHIFT_TLS_CURE_SPOOF="mask.example"
+        echo "link-spoof:$(fields "$(sing_box_cf_add_proxy_outbound "$base" t "$LINK_T" 0)" | tr '\t' ',')"
+        : > "$TC_LOG"
+        echo "link-reality-spoof-skipped:$(fields "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_R" 0)" | tr '\t' ','):$(grep -c 'unsupported in REALITY' "$TC_LOG")"
+        : > "$TC_LOG"
+        echo "link-ip-sni-spoof-skipped:$(fields "$(sing_box_cf_add_proxy_outbound "$base" ip "$LINK_IP_SNI" 0)" | tr '\t' ','):$(grep -c 'requires a valid domain server_name' "$TC_LOG")"
+        : > "$TC_LOG"
+        echo "link-same-sni-spoof-skipped:$(fields "$(sing_box_cf_add_proxy_outbound "$base" sm "$LINK_SAME_SNI" 0)" | tr '\t' ','):$(grep -c 'must differ from server_name' "$TC_LOG")"
+        echo "link-hy2-untouched:$(fields "$(sing_box_cf_add_proxy_outbound "$base" h "$LINK_HY2" 0)" | tr '\t' ',')"
+        NETSHIFT_TLS_CURE_SPOOF=""
+        NETSHIFT_REALITY_MLKEM=1
+        echo "link-reality-mlkem-vs-no-mlkem:$(fields "$(sing_box_cf_add_proxy_outbound "$base" r "$LINK_R" 0)" | tr '\t' ',')"
+        NETSHIFT_REALITY_MLKEM=0
+        unset NETSHIFT_TLS_CURE_FRAGMENT NETSHIFT_TLS_CURE_RECORD_FRAGMENT NETSHIFT_TLS_CURE_NO_MLKEM NETSHIFT_TLS_CURE_SPOOF
+
+        SUBJ="/tmp/netshift-tlscure-sub-$$.json"
+        cat > "$SUBJ" << 'SUBEOF'
+{"outbounds":[
+ {"type":"vless","tag":"tls-node","server":"t.example.com","server_port":443,"uuid":"11111111-2222-3333-4444-555555555555","tls":{"enabled":true,"server_name":"t.example.com"}},
+ {"type":"vless","tag":"utls-node","server":"u.example.com","server_port":443,"uuid":"11111111-2222-3333-4444-555555555555","tls":{"enabled":true,"server_name":"u.example.com","utls":{"enabled":true,"fingerprint":"chrome"}}},
+ {"type":"vless","tag":"reality-node","server":"r.example.com","server_port":443,"uuid":"11111111-2222-3333-4444-555555555555","tls":{"enabled":true,"server_name":"r.example.com","utls":{"enabled":true,"fingerprint":"chrome"},"reality":{"enabled":true,"public_key":"abc","short_id":"01"}}},
+ {"type":"vless","tag":"ipsni-node","server":"1.2.3.4","server_port":443,"uuid":"11111111-2222-3333-4444-555555555555","tls":{"enabled":true,"server_name":"1.2.3.4"}},
+ {"type":"hysteria2","tag":"hy2-node","server":"h.example.com","server_port":443,"password":"x","tls":{"enabled":true,"server_name":"h.example.com"}},
+ {"type":"trojan","tag":"plain-node","server":"p.example.com","server_port":443,"password":"x"},
+ {"type":"vless","tag":"curves-node","server":"c.example.com","server_port":443,"uuid":"11111111-2222-3333-4444-555555555555","tls":{"enabled":true,"server_name":"c.example.com","curve_preferences":["X25519"]}}
+]}
+SUBEOF
+        NETSHIFT_SING_BOX_VERSION="1.14.1"
+        NETSHIFT_TLS_CURE_FRAGMENT=1
+        NETSHIFT_TLS_CURE_NO_MLKEM=1
+        NETSHIFT_TLS_CURE_SPOOF="mask.example"
+        BATCH="$(sing_box_cf_prepare_subscription_batch "$base" "$SUBJ" "[]" "[]")"
+        echo "batch-fragment:$(printf '%s' "$BATCH" | jq -r '[.outbounds[] | select(.tag=="tls-node") | .tls.fragment // "absent"][0]')"
+        echo "batch-spoof-tls:$(printf '%s' "$BATCH" | jq -r '[.outbounds[] | select(.tag=="tls-node") | .tls.spoof // "absent"][0]')"
+        echo "batch-spoof-reality-skipped:$(printf '%s' "$BATCH" | jq -r '[.outbounds[] | select(.tag=="reality-node") | .tls.spoof // "absent"][0]')"
+        echo "batch-spoof-ipsni-skipped:$(printf '%s' "$BATCH" | jq -r '[.outbounds[] | select(.tag=="ipsni-node") | .tls.spoof // "absent"][0]')"
+        echo "batch-curves-utls-skipped:$(printf '%s' "$BATCH" | jq -r '[.outbounds[] | select(.tag=="utls-node") | ((.tls.curve_preferences // []) | length)][0]')"
+        echo "batch-hy2-untouched:$(printf '%s' "$BATCH" | jq -r '[.outbounds[] | select(.tag=="hy2-node") | .tls.fragment // "absent"][0]')"
+        echo "batch-no-tls-untouched:$(printf '%s' "$BATCH" | jq -r '[.outbounds[] | select(.tag=="plain-node") | has("tls")][0]')"
+        echo "batch-provider-curves-kept:$(printf '%s' "$BATCH" | jq -r '[.outbounds[] | select(.tag=="curves-node") | (.tls.curve_preferences | join("+"))][0]')"
+        NETSHIFT_SING_BOX_VERSION="1.12.22"
+        BATCH="$(sing_box_cf_prepare_subscription_batch "$base" "$SUBJ" "[]" "[]")"
+        echo "batch-1.12-record-companion:$(printf '%s' "$BATCH" | jq -r '[.outbounds[] | select(.tag=="tls-node") | .tls.record_fragment // "absent"][0]')"
+        unset NETSHIFT_TLS_CURE_FRAGMENT NETSHIFT_TLS_CURE_NO_MLKEM NETSHIFT_TLS_CURE_SPOOF
+        rm -f "$SUBJ"
+    )"
+
+    _tc_check() {
+        if printf '%s\n' "$out" | grep -qxF -- "$2"; then
+            pass "$1"
+        else
+            fail "$1" "wanted [$2] in: $(printf '%s\n' "$out" | tr '\n' '|')"
+        fi
+    }
+    _tc_check "cures: all gates read on a new core" "gates-all-on:101[mask.example]"
+    _tc_check "cures: IP cure_spoof_sni rejected" "gates-invalid-spoof-ip:000[]:1"
+    _tc_check "cures: URL cure_spoof_sni rejected" "gates-invalid-spoof-url:000[]:1"
+    _tc_check "cures: 1.12 fragment keeps the record companion" "gates-stock-1.12-fragment-record:100[]"
+    _tc_check "cures: the 1.12 companion is explained" "gates-stock-1.12-info:yes"
+    _tc_check "cures: 1.12 has no curve_preferences" "gates-stock-1.12-mlkem-skipped:yes"
+    _tc_check "cures: 1.12 has no spoof" "gates-stock-1.12-spoof-skipped:yes"
+    _tc_check "cures: options off stay silent" "gates-off-silent:yes"
+    _tc_check "cures: vpn sections have nothing to cure" "gates-vpn-section-empty:000[]"
+    _tc_check "cures, link: 1.14 gets fragment alone" "link-1.14-fragment-only:true,absent,,absent"
+    _tc_check "cures, link: 1.12 gets the companion" "link-1.12-fragment-plus-record:true,true,,absent"
+    _tc_check "cures, link: explicit record_fragment" "link-record-explicit:true,true,,absent"
+    _tc_check "cures, link: no-MLKEM writes the curve list" "link-no-mlkem-curves:true,absent,X25519+P256,absent"
+    _tc_check "cures, link: no-MLKEM skipped on uTLS with warn" "link-utls-no-mlkem-skipped:true,absent,,absent:1"
+    _tc_check "cures, link: the SNI mask is written" "link-spoof:true,absent,X25519+P256,mask.example"
+    _tc_check "cures, link: spoof skipped on REALITY with warn" "link-reality-spoof-skipped:true,absent,,absent:1"
+    _tc_check "cures, link: spoof skipped on IP SNI with warn" "link-ip-sni-spoof-skipped:true,absent,X25519+P256,absent:1"
+    _tc_check "cures, link: spoof skipped on same SNI with warn" "link-same-sni-spoof-skipped:true,absent,X25519+P256,absent:1"
+    _tc_check "cures, link: hysteria2 is left alone" "link-hy2-untouched:absent,absent,,absent"
+    _tc_check "cures, link: no-MLKEM yields to reality_mlkem" "link-reality-mlkem-vs-no-mlkem:true,absent,,absent"
+    _tc_check "cures, batch: fragment on a TLS node" "batch-fragment:true"
+    _tc_check "cures, batch: spoof on a TLS node" "batch-spoof-tls:mask.example"
+    _tc_check "cures, batch: spoof skipped on REALITY node" "batch-spoof-reality-skipped:absent"
+    _tc_check "cures, batch: spoof skipped on IP SNI node" "batch-spoof-ipsni-skipped:absent"
+    _tc_check "cures, batch: curve_preferences skipped on uTLS node" "batch-curves-utls-skipped:0"
+    _tc_check "cures, batch: hysteria2 untouched" "batch-hy2-untouched:absent"
+    _tc_check "cures, batch: a node without TLS is untouched" "batch-no-tls-untouched:false"
+    _tc_check "cures, batch: the provider's own curves are kept" "batch-provider-curves-kept:X25519"
+    _tc_check "cures, batch: 1.12 companion" "batch-1.12-record-companion:true"
+    rm -f "$tc_log"
+}
+
+# ─────────────────────────────────────────────────────────────────
+# Panic mode: snapshot, init stop with NETSHIFT_BLOCK_LEAKS_RELEASE=1, UCI flag.
+test_panic() {
+    header "Panic mode"
+
+    local bin="${NETSHIFT_SRC}/usr/bin/netshift"
+    if [ ! -r "$bin" ]; then
+        skip "panic - bin/netshift not found"
+        return
+    fi
+    if grep -q "Panic mode is on: NetShift stays out of the network" "$bin"; then
+        pass "start(): the panic gate is present"
+    else
+        fail "start(): the panic gate is present"
+    fi
+
+    local pn_log="/tmp/netshift-panic-$$.log"
+    local pn_init="/tmp/netshift-panic-init-$$.log"
+    local pn_run="/tmp/netshift-panic-run-$$.txt"
+    local out
+    out="$(
+        : > "$pn_log"
+        : > "$pn_init"
+        log() { printf '[%s] %s\n' "${2:-info}" "$1" >> "$pn_log"; }
+        nolog() { :; }
+        . "${NETSHIFT_LIB_DIR}/constants.sh"
+        eval "$(awk -v f="panic" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "$bin")"
+
+        PN_MODE=0
+        PN_CALLS=""
+        config_get_bool() { eval "$1=\"\$PN_MODE\""; }
+        config_get() { eval "$1=\"\$PN_MODE\""; }
+        uci_set() { PN_CALLS="$PN_CALLS set:$3=$4"; [ "$3" = "panic_mode" ] && PN_MODE="$4"; return 0; }
+        uci() { PN_CALLS="$PN_CALLS uci:$1:$2"; return 0; }
+        config_load() { return 0; }
+        snapshot_save() { PN_CALLS="$PN_CALLS snapshot"; return 0; }
+        mkdir -p /etc/init.d
+        printf '#!/bin/sh\ncase "$1" in stop) echo "PN_INIT_STOP:${NETSHIFT_BLOCK_LEAKS_RELEASE:-0}" >> %s ;; start) echo PN_INIT_START >> %s ;; esac\n' "$pn_init" "$pn_init" > /etc/init.d/netshift
+        chmod +x /etc/init.d/netshift
+
+        echo "status-fresh:$(panic status)"
+        panic on > "$pn_run" 2> /dev/null
+        echo "on:$(cat "$pn_run")"
+        echo "init-calls-on:$(cat "$pn_init" 2>/dev/null | tr '\n' ',')"
+        echo "status-after-on:$(panic status)"
+        panic on > "$pn_run" 2> /dev/null
+        echo "on-again:$(cat "$pn_run")"
+        : > "$pn_init"
+        panic off > "$pn_run" 2> /dev/null
+        echo "off:$(cat "$pn_run")"
+        echo "init-calls-off:$(cat "$pn_init" 2>/dev/null | tr '\n' ',')"
+        echo "status-after-off:$(panic status)"
+        panic off > "$pn_run" 2> /dev/null
+        echo "off-again:$(cat "$pn_run")"
+        echo "snapshot-taken:$(printf '%s' "$PN_CALLS" | grep -c snapshot)"
+        echo "bad-action:$(panic explode)"
+    )"
+
+    _pn_check() {
+        if printf '%s\n' "$out" | grep -qxF -- "$2"; then
+            pass "$1"
+        else
+            fail "$1" "wanted [$2] in: $(printf '%s\n' "$out" | tr '\n' '|')"
+        fi
+    }
+    _pn_check "status: off on a fresh config" "status-fresh:{\"panic\":false}"
+    _pn_check "panic on: snapshot, init stop, flag set" "on:{\"panic\":true,\"changed\":true}"
+    _pn_check "panic on: init stop releases block_leaks" "init-calls-on:PN_INIT_STOP:1,"
+    _pn_check "status after on" "status-after-on:{\"panic\":true}"
+    _pn_check "panic on twice is a no-op" "on-again:{\"panic\":true,\"changed\":false}"
+    _pn_check "panic off clears the flag and starts" "off:{\"panic\":false,\"changed\":true}"
+    _pn_check "panic off: the init script did the start" "init-calls-off:PN_INIT_START,"
+    _pn_check "status after off" "status-after-off:{\"panic\":false}"
+    _pn_check "panic off twice is a no-op" "off-again:{\"panic\":false,\"changed\":false}"
+    _pn_check "one snapshot per panic-on" "snapshot-taken:1"
+    _pn_check "unknown action is an error" "bad-action:{\"error\":\"use on, off or status\"}"
+    rm -f "$pn_log" "$pn_init" "$pn_run" /etc/init.d/netshift
+}
+
+# ─────────────────────────────────────────────────────────────────
+# check_server verdicts + REAL check_server_cure_trial / check_server_cure_trial_once
+test_check_server() {
+    header "check_server verdicts & cure trials"
+
+    local lib="${NETSHIFT_LIB_DIR}"
+    local bin="${NETSHIFT_SRC}/usr/bin/netshift"
+    if [ ! -r "$bin" ] || ! command -v jq > /dev/null 2>&1; then
+        skip "check_server - bin/netshift or jq not found"
+        return
+    fi
+    mkdir -p /usr/lib/netshift
+    ln -sf "$lib/constants.sh" /usr/lib/netshift/constants.sh
+    ln -sf "$lib/helpers.sh" /usr/lib/netshift/helpers.sh
+
+    local cs_cfg="/tmp/netshift-cs-config-$$.json"
+    local cs_trial_cfg="/tmp/netshift-cs-trial-captured-$$.json"
+    local cs_curl_url="/tmp/netshift-cs-curl-url-$$.txt"
+    local cs_log="/tmp/netshift-cs-log-$$.log"
+    local cs_bin_dir="/tmp/netshift-cs-bin-$$"
+    mkdir -p "$cs_bin_dir"
+    cat > "$cs_bin_dir/sing-box" << 'SBEOF'
+#!/bin/sh
+if [ "$1" = "run" ]; then
+    sleep 5
+fi
+exit 0
+SBEOF
+    chmod +x "$cs_bin_dir/sing-box"
+    local out
+    out="$(
+        . "$lib/constants.sh"
+        . "$lib/helpers.sh"
+        for fn in _is_local_port_listening _pick_free_trial_port check_server_cure_trial_once check_server_cure_trial check_server clash_api_group_now; do
+            eval "$(awk -v f="$fn" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "$bin")"
+        done
+
+        CFG='{"route":{"default_mark":"0x00200000","auto_detect_interface":true},"outbounds":[{"tag":"main-out","type":"vless","server":"5.6.7.8","server_port":8443,"domain_resolver":"dns-server","tls":{"enabled":true,"server_name":"sni.example.com"}},{"tag":"v6-out","type":"vless","server":"2001:db8::1","server_port":8443,"tls":{"enabled":true,"server_name":"sni.example.com"}},{"tag":"hy2-out","type":"hysteria2","server":"5.6.7.8","server_port":8443,"tls":{"enabled":true,"server_name":"sni.example.com"}}]}'
+        printf '%s' "$CFG" > "$cs_cfg"
+
+        CS_DELAY=0
+        CS_NOW=""
+        CS_TCP_TIME="0"
+        CS_CURE_FRAGMENT=0
+        CS_CURE_RECORD=0
+        CS_CURE_SPOOF=""
+        CS_CURE_NO_MLKEM=0
+        CS_PANIC=0
+        CS_SBPID="1234"
+        CS_SB_VER="1.14.1"
+        CS_CFG_PATH="$cs_cfg"
+        : > "$cs_log"
+
+        log() { printf '[%s] %s\n' "${2:-info}" "$1" >> "$cs_log"; }
+        netshift_ipv6_enabled() { return 1; }
+        sing_box_oneshot_memlimit_init() { NETSHIFT_ONESHOT_GOMEMLIMIT="32MiB"; }
+        get_sing_box_daemon_pid() { echo "$CS_SBPID"; }
+        get_sing_box_version() { echo "$CS_SB_VER"; }
+        uci() { case "$3" in netshift.main|netshift.v6sec|netshift.hy2sec) return 0 ;; *) return 1 ;; esac; }
+        config_get() {
+            case "$3" in
+            connection_type) eval "$1=\"proxy\"" ;;
+            proxy_config_type) eval "$1=\"${CS_PTYPE:-url}\"" ;;
+            config_path) eval "$1=\"$CS_CFG_PATH\"" ;;
+            cure_fragment) eval "$1=\"$CS_CURE_FRAGMENT\"" ;;
+            cure_record_fragment) eval "$1=\"$CS_CURE_RECORD\"" ;;
+            cure_no_mlkem) eval "$1=\"$CS_CURE_NO_MLKEM\"" ;;
+            cure_spoof_sni) eval "$1=\"$CS_CURE_SPOOF\"" ;;
+            latency_test_url) eval "$1=\"https://www.gstatic.com/generate_204\"" ;;
+            bootstrap_dns_server) eval "$1=\"77.88.8.8\"" ;;
+            *) eval "$1=\"\"" ;;
+            esac
+        }
+        config_get_bool() {
+            case "$3" in
+            panic_mode) eval "$1=\"$CS_PANIC\"" ;;
+            *) config_get "$@" ;;
+            esac
+        }
+        get_outbound_tag_by_section() {
+            case "$1" in
+            v6sec) echo "v6-out" ;;
+            hy2sec) echo "hy2-out" ;;
+            *) echo "$1-out" ;;
+            esac
+        }
+        clash_api() { echo "{\"delay\":$CS_DELAY}"; }
+        clash_api_group_now() { echo "$CS_NOW"; }
+        curl() {
+            local last=""
+            for a in "$@"; do last="$a"; done
+            printf '%s\n' "$last" > "$cs_curl_url"
+            echo "$CS_TCP_TIME"
+            return 0
+        }
+
+        # 1. Pre-flight checks: panic_mode & service_stopped
+        CS_PANIC=1
+        echo "panic-mode:$(check_server main)"
+        CS_PANIC=0
+        CS_SBPID=""
+        echo "service-stopped:$(check_server main)"
+        CS_SBPID="1234"
+
+        # 2. Works verdict
+        CS_DELAY=5000
+        echo "works:$(check_server main)"
+
+        # 3. IPv6 host formatting in TCP probe
+        CS_DELAY=0
+        CS_TCP_TIME="0.015"
+        check_server_cure_trial() { TRIAL_TRIED="false"; TRIAL_HELPED="false"; TRIAL_CURE=""; TRIAL_ERROR_CODE=""; TRIAL_APPLICABLE="true"; }
+        check_server v6sec > /dev/null
+        echo "v6-probe-url:$(cat "$cs_curl_url")"
+
+        # 4. Non-numeric port/delay hardening
+        CS_DELAY="notanumber"
+        echo "bad-delay:$(check_server main)"
+
+        # 5. QUIC section: no_tls_check_server
+        CS_DELAY=0
+        eval "$(awk -v f="check_server_cure_trial" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "$bin")"
+        echo "quic-dpi:$(check_server hy2sec)"
+
+        # 6. TCP fail -> no_answer
+        CS_TCP_TIME="0"
+        echo "tcp-fail:$(check_server main)"
+
+        # 7. Unknown section
+        echo "unknown-section:$(check_server other)"
+
+        # 8. REAL check_server_cure_trial & check_server_cure_trial_once tests
+        rm -rf /tmp/netshift-cure-trial.*
+        CS_TRIAL_CHECK_RC=0
+        CS_TRIAL_HTTP_CODE="204"
+        sing_box_oneshot() {
+            if [ "$1" = "check" ]; then
+                cp "$3" "$cs_trial_cfg"
+                [ "$CS_TRIAL_CHECK_RC" -eq 0 ] || { echo "invalid config" >&2; return "$CS_TRIAL_CHECK_RC"; }
+            fi
+            return 0
+        }
+        PATH="$cs_bin_dir:$PATH"
+        _is_local_port_listening() { return 0; }
+        curl() { echo "$CS_TRIAL_HTTP_CODE"; return 0; }
+
+        check_server_cure_trial "$cs_cfg" "main-out" 0 0 "1.14.1"
+        echo "real-trial-204:tried=$TRIAL_TRIED,helped=$TRIAL_HELPED,cure=$TRIAL_CURE,err=$TRIAL_ERROR_CODE"
+        echo "trial-cfg-mark:$(jq -r '.route.default_mark // "missing"' "$cs_trial_cfg")"
+        echo "trial-cfg-resolver:$(jq -r '.outbounds[0].domain_resolver // "missing"' "$cs_trial_cfg")"
+
+        CS_TRIAL_HTTP_CODE="403"
+        check_server_cure_trial "$cs_cfg" "main-out" 0 0 "1.14.1"
+        echo "real-trial-403:tried=$TRIAL_TRIED,helped=$TRIAL_HELPED,cure=$TRIAL_CURE,err=$TRIAL_ERROR_CODE"
+
+        CS_TRIAL_CHECK_RC=1
+        check_server_cure_trial "$cs_cfg" "main-out" 0 0 "1.14.1"
+        echo "real-trial-check-err:tried=$TRIAL_TRIED,helped=$TRIAL_HELPED,cure=$TRIAL_CURE,err=$TRIAL_ERROR_CODE"
+        echo "real-trial-leftovers:$(ls -d /tmp/netshift-cure-trial.* 2>/dev/null | wc -l | tr -d ' ')"
+    )"
+
+    _cs_check() {
+        if printf '%s\n' "$out" | grep -qF -- "$2"; then
+            pass "$1"
+        else
+            fail "$1" "wanted [$2] in: $(printf '%s\n' "$out" | tr '\n' '|')"
+        fi
+    }
+    _cs_check "panic_mode=1 returns error_code panic_mode" 'panic-mode:{"error_code":"panic_mode","section":"main"}'
+    _cs_check "stopped sing-box returns error_code service_stopped" 'service-stopped:{"error_code":"service_stopped","section":"main"}'
+    _cs_check "works: delay answer gives works verdict + suggestion_code none" 'works:{"section":"main","outbound":"main-out","server":"5.6.7.8","port":8443,"delay_ms":5000,"tcp_ok":false,"verdict":"works","suggestion_code":"none"'
+    _cs_check "IPv6 host is bracketed in http:// TCP probe (no telnet://)" 'v6-probe-url:http://[2001:db8::1]:8443'
+    _cs_check "non-numeric delay is hardened to 0" 'bad-delay:{"section":"main","outbound":"main-out","server":"5.6.7.8","port":8443,"delay_ms":0,"tcp_ok":true,"verdict":"dpi_block"'
+    _cs_check "QUIC section gets no_tls_check_server" 'quic-dpi:{"section":"hy2sec","outbound":"hy2-out","server":"5.6.7.8","port":8443,"delay_ms":0,"tcp_ok":true,"verdict":"dpi_block","suggestion_code":"no_tls_check_server"'
+    _cs_check "no_answer: TCP connect fail gives tcp_unreachable" 'tcp-fail:{"section":"main","outbound":"main-out","server":"5.6.7.8","port":8443,"delay_ms":0,"tcp_ok":false,"verdict":"no_answer","suggestion_code":"tcp_unreachable"'
+    _cs_check "unknown section returns error_code unknown_section" 'unknown-section:{"error_code":"unknown_section","section":"other"}'
+    _cs_check "real trial: HTTP 204 succeeds with record_fragment" 'real-trial-204:tried=true,helped=true,cure=record_fragment,err='
+    _cs_check "real trial: route.default_mark copied from main config" 'trial-cfg-mark:0x00200000'
+    _cs_check "real trial: domain_resolver dns-server rewritten to bootstrap" 'trial-cfg-resolver:bootstrap-dns-server'
+    _cs_check "real trial: HTTP 403 does NOT count as helped" 'real-trial-403:tried=true,helped=false,cure=,err='
+    _cs_check "real trial: sing-box check failure reports trial_error" 'real-trial-check-err:tried=true,helped=false,cure=,err=trial_error'
+    _cs_check "real trial: no leftover temp dirs" 'real-trial-leftovers:0'
+
+    rm -rf "$cs_cfg" "$cs_trial_cfg" "$cs_curl_url" "$cs_log" "$cs_bin_dir"
+}
+
+# ─────────────────────────────────────────────────────────────────
+# Test: check_servers — background multi-server check job
+test_check_servers() {
+    header "check_servers job (check every section's server)"
+
+    local lib="${NETSHIFT_LIB_DIR}"
+    local bin="${NETSHIFT_SRC}/usr/bin/netshift"
+    if [ ! -r "$bin" ] || [ ! -r "$lib/helpers.sh" ] || ! command -v jq > /dev/null 2>&1; then
+        skip "check_servers - bin/helpers/jq not found"
+        return
+    fi
+
+    local work="/tmp/netshift-check-servers-$$"
+    local drv="$work/driver.sh"
+    rm -rf "$work"
+    mkdir -p "$work"
+
+    cat > "$drv" << 'DRVEOF'
+#!/bin/sh
+log() { :; }
+
+. "DRV_CONSTANTS"
+. "DRV_HELPERS"
+
+for fn in _check_servers_collect _check_servers_save check_servers_job_alive \
+    check_servers_start check_servers_report check_servers_worker; do
+    eval "$(awk -v f="$fn" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "DRV_BIN")"
+done
+
+SERVER_CHECK_STATE_FILE="DRV_STATE"
+CASE_SECTIONS=""
+
+config_load() { :; }
+foreach_active_section() {
+    local handler="$1" s
+    for s in $CASE_SECTIONS; do
+        "$handler" "$s"
+    done
+    return 0
+}
+config_get() {
+    case "$3" in
+    connection_type) eval "$1=\"proxy\"" ;;
+    *) eval "$1=\"\${4:-}\"" ;;
+    esac
+    return 0
+}
+check_server() {
+    case "$1" in
+    one) echo '{"section":"one","verdict":"works","delay_ms":50,"suggestion_code":"none"}' ;;
+    two) echo '{"section":"two","verdict":"dpi_block","tcp_ok":true,"suggestion_code":"trial_helped_fragment"}' ;;
+    bad) echo 'this is not json' ;;
+    esac
+    return 0
+}
+
+case "${1:-}" in
+worker)
+    printf '%s' '{"running":true,"started_at":1,"updated_at":1,"pid":0,"total":3,"done":0,"results":[],"message_code":"checking"}' > "$SERVER_CHECK_STATE_FILE"
+    CASE_SECTIONS="one two bad"
+    check_servers_worker
+    cat "$SERVER_CHECK_STATE_FILE"
+    ;;
+report-empty)
+    rm -f "$SERVER_CHECK_STATE_FILE"
+    check_servers_report
+    ;;
+report-dead)
+    printf '%s' '{"running":true,"started_at":1,"updated_at":1,"pid":99999999,"total":3,"done":1,"results":[],"message_code":"checking"}' > "$SERVER_CHECK_STATE_FILE"
+    check_servers_report
+    ;;
+report-corrupt)
+    printf '%s' 'not-valid-json' > "$SERVER_CHECK_STATE_FILE"
+    check_servers_job_alive || true
+    cat "$SERVER_CHECK_STATE_FILE"
+    ;;
+start-running)
+    printf '%s' "{\"running\":true,\"started_at\":1,\"updated_at\":1,\"pid\":$$,\"total\":3,\"done\":1,\"results\":[],\"message_code\":\"checking\"}" > "$SERVER_CHECK_STATE_FILE"
+    check_servers_start
+    ;;
+start-none)
+    rm -f "$SERVER_CHECK_STATE_FILE"
+    CASE_SECTIONS=""
+    check_servers_start
+    ;;
+esac
+DRVEOF
+    sed -i "s|DRV_CONSTANTS|$lib/constants.sh|g;s|DRV_HELPERS|$lib/helpers.sh|g;s|DRV_BIN|$bin|g;s|DRV_STATE|$work/state.json|g" "$drv"
+
+    local out_worker out_empty out_dead out_corrupt out_start_running out_start_none
+    out_worker="$(sh "$drv" worker)"
+    out_empty="$(sh "$drv" report-empty)"
+    out_dead="$(sh "$drv" report-dead)"
+    out_corrupt="$(sh "$drv" report-corrupt)"
+    out_start_running="$(sh "$drv" start-running)"
+    out_start_none="$(sh "$drv" start-none)"
+
+    _scs() {
+        if printf '%s\n' "$2" | grep -qF -- "$3"; then
+            pass "$1"
+        else
+            fail "$1" "wanted [$3] in: $2"
+        fi
+    }
+    _scs "worker finishes with running:false" "$out_worker" '"running":false'
+    _scs "worker counts 3 done sections" "$out_worker" '"done":3'
+    _scs "worker reports message_code done" "$out_worker" '"message_code":"done"'
+    _scs "works verdict lands in report" "$out_worker" '"section":"one","verdict":"works","delay_ms":50'
+    _scs "dpi_block verdict lands in report" "$out_worker" '"section":"two","verdict":"dpi_block","tcp_ok":true'
+    _scs "garbage check_server gets error_code no_result" "$out_worker" '"section":"bad","error_code":"no_result"'
+    _scs "report without state file returns idle" "$out_empty" '{"running":false,"total":0,"done":0,"results":[],"message_code":"idle"}'
+    _scs "dead worker is purged to running:false" "$out_dead" '"running":false'
+    _scs "dead worker purge sets message_code worker_gone" "$out_dead" '"message_code":"worker_gone"'
+    _scs "corrupt state file fallback is valid JSON" "$out_corrupt" 'not-valid-json'
+    _scs "start refuses a second job" "$out_start_running" '"started":false'
+    _scs "start refusal sets message_code already_running" "$out_start_running" '"message_code":"already_running"'
+    _scs "start without proxy sections returns no_sections" "$out_start_none" '{"running":false,"started":false,"total":0,"done":0,"results":[],"message_code":"no_sections"}'
+    rm -rf "$work"
+}
+
+# ─────────────────────────────────────────────────────────────────
+# Test: netshift-read allows panic status and rejects panic on/off
+test_netshift_read() {
+    header "netshift-read ACL wrapper"
+
+    local nr="/luci-app-netshift/root/usr/bin/netshift-read"
+    if [ ! -r "$nr" ]; then
+        nr="${NETSHIFT_ROOT:-/repo}/luci-app-netshift/root/usr/bin/netshift-read"
+    fi
+    if [ ! -r "$nr" ]; then
+        skip "netshift_read - script not found"
+        return
+    fi
+
+    local work="/tmp/netshift-nr-$$"
+    rm -rf "$work"
+    mkdir -p "$work"
+    sed 's|exec /usr/bin/netshift.*|echo ALLOWED|' "$nr" > "$work/nr"
+    chmod +x "$work/nr"
+
+    if [ "$(sh "$work/nr" panic status 2>/dev/null)" = "ALLOWED" ]; then
+        pass "netshift-read allows 'panic status'"
+    else
+        fail "netshift-read allows 'panic status'"
+    fi
+    local blocked_cmd
+    for blocked_cmd in "panic on" "panic off" "panic" "panic status extra" "check_server main" "check_servers start"; do
+        # shellcheck disable=SC2086
+        if sh "$work/nr" $blocked_cmd >/dev/null 2>&1; then
+            fail "netshift-read blocks '$blocked_cmd'"
+        else
+            pass "netshift-read blocks '$blocked_cmd'"
+        fi
+    done
+    rm -rf "$work"
+}
+
+# ─────────────────────────────────────────────────────────────────
 # Test: BitTorrent exclusion (issue #56)
 # ─────────────────────────────────────────────────────────────────
 # Exercises the REAL sing_box_configure_route (extracted verbatim from the bin,
