@@ -660,6 +660,13 @@ _add_outbound_security() {
         fi
         public_key=$(url_get_query_param "$url" "pbk")
         short_id=$(url_get_query_param "$url" "sid")
+        # REALITY needs uTLS in sing-box (`uTLS is required by reality client`),
+        # and a link without `fp` would leave the field out and fail the check of
+        # the WHOLE config, so the service would not start. An empty fingerprint
+        # is chrome in sing-box anyway, so write the same thing explicitly.
+        if [ -n "$public_key" ] && [ -z "$fingerprint" ]; then
+            fingerprint="chrome"
+        fi
 
         # XHTTP transport defaults its ALPN to h2/http/1.1 when none is provided.
         # `splithttp` is the pre-rename alias of `xhttp` (see _add_outbound_transport).
