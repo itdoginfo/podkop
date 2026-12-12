@@ -725,10 +725,20 @@ _add_outbound_security() {
                 fi
             fi
         fi
-        # The field only turns off the core's filter of the X25519MLKEM768 key share;
-        # whether the share is there is up to the uTLS fingerprint (chrome, firefox
-        # and safari carry it; an empty one means chrome), so no fingerprint is checked.
-        [ "$want_mlkem" = 1 ] && reality_mlkem="true"
+        # The field only turns off the core's filter of the X25519MLKEM768 key share,
+        # so it is written whatever the fingerprint. Whether the share is there is up
+        # to the uTLS fingerprint: chrome (and its variants), firefox and safari carry
+        # it; edge, ios, android, 360 and qq parrot browsers from before ML-KEM, and
+        # random/randomized may or may not. Those are only warned about.
+        if [ "$want_mlkem" = 1 ]; then
+            reality_mlkem="true"
+            case "$fingerprint" in
+            "" | chrome | chrome_* | firefox | safari) ;;
+            *)
+                log "reality_mlkem is on, but fingerprint '$fingerprint' of the link for '$outbound_tag' may not send the X25519MLKEM768 key share (chrome, firefox and safari do); a REALITY server on Xray-core >= 26.9.8 will then reject the handshake" "warn"
+                ;;
+            esac
+        fi
 
         config=$(
             sing_box_cm_set_tls_for_outbound \
