@@ -12192,7 +12192,7 @@ SBEOF
         log() { printf '[%s] %s\n' "${2:-info}" "$1" >> "$cs_log"; }
         netshift_ipv6_enabled() { return 1; }
         sing_box_oneshot_memlimit_init() { NETSHIFT_ONESHOT_GOMEMLIMIT="32MiB"; }
-        get_sing_box_daemon_pid() { echo "$CS_SBPID"; }
+        get_sing_box_daemon_pid() { [ -n "$1" ] || return 1; echo "$CS_SBPID"; }
         get_sing_box_version() { echo "$CS_SB_VER"; }
         uci() { case "$3" in netshift.main|netshift.v6sec|netshift.hy2sec) return 0 ;; *) return 1 ;; esac; }
         config_get() {

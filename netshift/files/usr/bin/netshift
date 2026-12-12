@@ -9895,7 +9895,13 @@ check_server() {
         return 1
     fi
 
-    sb_pid="$(get_sing_box_daemon_pid)"
+    config_get config_path "settings" "config_path"
+    if [ -z "$config_path" ] || [ ! -f "$config_path" ]; then
+        jq -n -c --arg section "$section" '{error_code: "no_config", section: $section}'
+        return 1
+    fi
+
+    sb_pid="$(get_sing_box_daemon_pid "$config_path")"
     if [ -z "$sb_pid" ]; then
         jq -n -c --arg section "$section" '{error_code: "service_stopped", section: $section}'
         return 1
@@ -9903,12 +9909,6 @@ check_server() {
 
     local tag
     tag="$(get_outbound_tag_by_section "$section")"
-
-    config_get config_path "settings" "config_path"
-    if [ -z "$config_path" ] || [ ! -f "$config_path" ]; then
-        jq -n -c --arg section "$section" '{error_code: "no_config", section: $section}'
-        return 1
-    fi
 
     local host port
     host="$(jq -r --arg tag "$tag" '.outbounds[]? | select(.tag == $tag) | .server // empty' "$config_path" 2> /dev/null)"
