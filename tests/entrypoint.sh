@@ -12173,7 +12173,7 @@ SBEOF
             eval "$(awk -v f="$fn" '$0 ~ "^"f"\\(\\) \\{"{p=1} p{print} p&&/^\}/{exit}' "$bin")"
         done
 
-        CFG='{"route":{"default_mark":"0x00200000","auto_detect_interface":true},"outbounds":[{"tag":"main-out","type":"vless","server":"5.6.7.8","server_port":8443,"domain_resolver":"dns-server","tls":{"enabled":true,"server_name":"sni.example.com"}},{"tag":"v6-out","type":"vless","server":"2001:db8::1","server_port":8443,"tls":{"enabled":true,"server_name":"sni.example.com"}},{"tag":"hy2-out","type":"hysteria2","server":"5.6.7.8","server_port":8443,"tls":{"enabled":true,"server_name":"sni.example.com"}}]}'
+        CFG='{"route":{"default_mark":"0x00200000","auto_detect_interface":true},"outbounds":[{"tag":"main-out","type":"vless","server":"5.6.7.8","server_port":8443,"domain_resolver":"dns-server","tls":{"enabled":true,"server_name":"sni.example.com"}},{"tag":"v6-out","type":"vless","server":"2001:db8::1","server_port":8443,"tls":{"enabled":true,"server_name":"sni.example.com"}},{"tag":"hy2-out","type":"hysteria2","server":"5.6.7.8","server_port":8443,"tls":{"enabled":true,"server_name":"sni.example.com"}},{"tag":"nested-out","type":"selector","outbounds":["🇩🇪 Germany"]},{"tag":"🇩🇪 Germany","type":"urltest","outbounds":["de-leaf"]},{"tag":"de-leaf","type":"vless","server":"9.8.7.6","server_port":443,"tls":{"enabled":true,"server_name":"sni.example.com"}}]}'
         printf '%s' "$CFG" > "$cs_cfg"
 
         CS_DELAY=0
@@ -12194,7 +12194,7 @@ SBEOF
         sing_box_oneshot_memlimit_init() { NETSHIFT_ONESHOT_GOMEMLIMIT="32MiB"; }
         get_sing_box_daemon_pid() { [ -n "$1" ] || return 1; echo "$CS_SBPID"; }
         get_sing_box_version() { echo "$CS_SB_VER"; }
-        uci() { case "$3" in netshift.main|netshift.v6sec|netshift.hy2sec) return 0 ;; *) return 1 ;; esac; }
+        uci() { case "$3" in netshift.main|netshift.v6sec|netshift.hy2sec|netshift.nestedsec) return 0 ;; *) return 1 ;; esac; }
         config_get() {
             case "$3" in
             connection_type) eval "$1=\"proxy\"" ;;
@@ -12219,11 +12219,18 @@ SBEOF
             case "$1" in
             v6sec) echo "v6-out" ;;
             hy2sec) echo "hy2-out" ;;
+            nestedsec) echo "nested-out" ;;
             *) echo "$1-out" ;;
             esac
         }
         clash_api() { echo "{\"delay\":$CS_DELAY}"; }
-        clash_api_group_now() { echo "$CS_NOW"; }
+        clash_api_group_now() {
+            case "$1" in
+            nested-out) echo "🇩🇪 Germany" ;;
+            "🇩🇪 Germany") echo "de-leaf" ;;
+            *) echo "$CS_NOW" ;;
+            esac
+        }
         curl() {
             local last=""
             for a in "$@"; do last="$a"; done
@@ -12266,6 +12273,11 @@ SBEOF
 
         # 7. Unknown section
         echo "unknown-section:$(check_server other)"
+
+        # 7b. Nested selector/urltest group resolution (subscription_group_by_countries=1)
+        CS_DELAY=120
+        echo "nested-group:$(check_server nestedsec)"
+        CS_DELAY=0
 
         # 8. REAL check_server_cure_trial & check_server_cure_trial_once tests
         rm -rf /tmp/netshift-cure-trial.*
@@ -12312,6 +12324,7 @@ SBEOF
     _cs_check "QUIC section gets no_tls_check_server" 'quic-dpi:{"section":"hy2sec","outbound":"hy2-out","server":"5.6.7.8","port":8443,"delay_ms":0,"tcp_ok":true,"verdict":"dpi_block","suggestion_code":"no_tls_check_server"'
     _cs_check "no_answer: TCP connect fail gives tcp_unreachable" 'tcp-fail:{"section":"main","outbound":"main-out","server":"5.6.7.8","port":8443,"delay_ms":0,"tcp_ok":false,"verdict":"no_answer","suggestion_code":"tcp_unreachable"'
     _cs_check "unknown section returns error_code unknown_section" 'unknown-section:{"error_code":"unknown_section","section":"other"}'
+    _cs_check "nested group resolves leaf outbound across country group" 'nested-group:{"section":"nestedsec","outbound":"de-leaf","server":"9.8.7.6","port":443,"delay_ms":120'
     _cs_check "real trial: HTTP 204 succeeds with record_fragment" 'real-trial-204:tried=true,helped=true,cure=record_fragment,err='
     _cs_check "real trial: route.default_mark copied from main config" 'trial-cfg-mark:0x00200000'
     _cs_check "real trial: domain_resolver dns-server rewritten to bootstrap" 'trial-cfg-resolver:bootstrap-dns-server'

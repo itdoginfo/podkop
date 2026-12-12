@@ -9910,21 +9910,26 @@ check_server() {
     local tag
     tag="$(get_outbound_tag_by_section "$section")"
 
-    local host port
-    host="$(jq -r --arg tag "$tag" '.outbounds[]? | select(.tag == $tag) | .server // empty' "$config_path" 2> /dev/null)"
-    port="$(jq -r --arg tag "$tag" '.outbounds[]? | select(.tag == $tag) | .server_port // empty' "$config_path" 2> /dev/null)"
+    local host="" port="" seen="" depth=0 next_tag=""
+    while [ "$depth" -lt 8 ]; do
+        host="$(jq -r --arg tag "$tag" '.outbounds[]? | select(.tag == $tag) | .server // empty' "$config_path" 2> /dev/null)"
+        port="$(jq -r --arg tag "$tag" '.outbounds[]? | select(.tag == $tag) | .server_port // empty' "$config_path" 2> /dev/null)"
+        [ -n "$host" ] && break
+        case "|$seen|" in
+        *"|$tag|"*) break ;;
+        esac
+        seen="${seen:+$seen|}$tag"
+        next_tag="$(clash_api_group_now "$tag")"
+        if [ -z "$next_tag" ]; then
+            next_tag="$(jq -r --arg tag "$tag" '.outbounds[]? | select(.tag == $tag) | .outbounds[0] // empty' "$config_path" 2> /dev/null)"
+        fi
+        [ -z "$next_tag" ] || [ "$next_tag" = "$tag" ] && break
+        tag="$next_tag"
+        depth=$((depth + 1))
+    done
     if [ -z "$host" ]; then
-        local selected
-        selected="$(clash_api_group_now "$tag")"
-        if [ -n "$selected" ]; then
-            host="$(jq -r --arg tag "$selected" '.outbounds[]? | select(.tag == $tag) | .server // empty' "$config_path" 2> /dev/null)"
-            port="$(jq -r --arg tag "$selected" '.outbounds[]? | select(.tag == $tag) | .server_port // empty' "$config_path" 2> /dev/null)"
-            [ -n "$host" ] && tag="$selected"
-        fi
-        if [ -z "$host" ]; then
-            jq -n -c --arg section "$section" '{error_code: "no_server_outbound", section: $section}'
-            return 1
-        fi
+        jq -n -c --arg section "$section" '{error_code: "no_server_outbound", section: $section}'
+        return 1
     fi
 
     case "$port" in
