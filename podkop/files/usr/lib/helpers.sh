@@ -23,11 +23,12 @@ is_domain() {
     [[ "$str" =~ $regex ]]
 }
 
-is_domain_suffix() {
-    local str="$1"
-    local normalized="${str#.}"
+normalize_domain_suffix() {
+    local normalized
+    normalized=$(printf '%s' "$1" | LC_ALL=C tr 'A-Z' 'a-z')
 
-    is_domain "$normalized"
+    is_domain "${normalized#.}" || return 1
+    printf '%s\n' "$normalized"
 }
 
 # Checks if the given string is a valid base64-encoded sequence
@@ -337,7 +338,7 @@ parse_domain_or_subnet_file_to_comma_string() {
     local filepath="$1"
     local type="$2"
 
-    local result
+    local result normalized
     while IFS= read -r line; do
         line=$(echo "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
 
@@ -345,10 +346,11 @@ parse_domain_or_subnet_file_to_comma_string() {
 
         case "$type" in
         domains)
-            if ! is_domain_suffix "$line"; then
+            if ! normalized=$(normalize_domain_suffix "$line"); then
                 log "'$line' is not a valid domain" "debug"
                 continue
             fi
+            line="$normalized"
             ;;
         subnets)
             if ! is_ipv4 "$line" && ! is_ipv4_cidr "$line"; then
