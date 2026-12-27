@@ -62,17 +62,18 @@ import_plain_domain_list_to_local_source_ruleset_chunked() {
     local ruleset_filepath="$2"
     local chunk_size="${3:-1000}"
 
-    local array count json_array
+    local array count json_array normalized
     count=0
     while IFS= read -r line; do
         line=$(echo "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
 
         [ -z "$line" ] && continue
 
-        if ! is_domain_suffix "$line"; then
+        if ! normalized=$(normalize_domain_suffix "$line"); then
             log "'$line' is not a valid domain" "debug"
             continue
         fi
+        line="$normalized"
 
         if [ -z "$array" ]; then
             array="$line"
