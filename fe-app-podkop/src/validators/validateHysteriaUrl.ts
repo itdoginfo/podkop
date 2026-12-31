@@ -90,7 +90,7 @@ export function validateHysteria2Url(url: string): ValidationResult {
           message: _('Invalid HY2 URL: insecure must be 0 or 1'),
         };
 
-      const validObfsTypes = ['none', 'salamander'];
+      const validObfsTypes = ['none', 'salamander', 'gecko'];
 
       if (paramsKeys.includes('obfs') && !validObfsTypes.includes(params.obfs))
         return {

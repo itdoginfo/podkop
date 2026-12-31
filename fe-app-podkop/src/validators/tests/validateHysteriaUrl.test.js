@@ -19,6 +19,10 @@ const validUrls = [
     'Obfs + password',
     'hysteria2://mypassword@1.1.1.1:8443/?obfs=salamander&obfs-password=abc123#hy2-obfs',
   ],
+  [
+    'Gecko obfs + password',
+    'hy2://mypassword@1.1.1.1:8443/?obfs=gecko&obfs-password=abc123#hy2-gecko',
+  ],
 
   // All params
   [
@@ -49,6 +53,7 @@ const invalidUrls = [
     'obfs without obfs-password',
     'hysteria2://pw@example.com:443/?obfs=salamander',
   ],
+  ['gecko without obfs-password', 'hysteria2://pw@example.com:443/?obfs=gecko'],
 
   // insecure only accepts 0/1
   ['invalid insecure', 'hysteria2://pw@example.com:443/?insecure=5'],
