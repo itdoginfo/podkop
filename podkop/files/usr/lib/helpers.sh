@@ -382,7 +382,7 @@ parse_domain_or_subnet_file_to_comma_string() {
 #   $2 - Type of validation ("domains" or "subnets")
 #   $3 - Path to the output file (overwritten)
 # Returns:
-#   0 on success, 1 on unknown type or read error
+#   0 on success, 1 on unknown type or I/O error
 #######################################
 filter_plain_list_file() {
     local filepath="$1"
@@ -397,9 +397,9 @@ filter_plain_list_file() {
         ;;
     esac
 
-    local skipped
-    : > "$output_filepath" || return 1
-    skipped=$(awk -v type="$type" -v out="$output_filepath" -v q="'" '
+    local summary expected actual
+    printf '' > "$output_filepath" || return 1
+    summary=$(awk -v type="$type" -v out="$output_filepath" -v q="'" '
         function is_ipv4(s,   octets, i) {
             if (s !~ /^(0|[1-9][0-9]?[0-9]?)\.(0|[1-9][0-9]?[0-9]?)\.(0|[1-9][0-9]?[0-9]?)\.(0|[1-9][0-9]?[0-9]?)$/)
                 return 0
@@ -424,16 +424,26 @@ filter_plain_list_file() {
             if ($0 == "") next
             if (type == "domains" ? is_domain_suffix($0) : is_ipv4_or_ipv4_cidr($0)) {
                 print > out
+                bytes += length($0) + 1
                 next
             }
             if (skipped++ < 3) examples = examples (skipped > 1 ? ", " : "") q $0 q
         }
         END {
+            printf "%d", bytes
             if (skipped)
-                printf "%d entries in %s that are not %s, e.g. %s", skipped, FILENAME,
+                printf " %d entries in %s that are not %s, e.g. %s", skipped, FILENAME,
                     (type == "domains" ? "valid domains" : "IPv4 or IPv4 CIDR"), examples
         }' "$filepath") || return 1
 
-    [ -n "$skipped" ] && log "Skipped $skipped" "debug"
+    # BusyBox awk can return success on a short write to tmpfs. Valid entries are ASCII.
+    expected=${summary%% *}
+    [ -f "$output_filepath" ] || return 1
+    actual=$(wc -c < "$output_filepath") || return 1
+    if [ "$actual" -ne "$expected" ]; then
+        log "Incomplete write while filtering $type" "error"
+        return 1
+    fi
+    [ "$summary" = "$expected" ] || log "Skipped ${summary#* }" "debug"
     return 0
 }

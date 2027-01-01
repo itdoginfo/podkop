@@ -34,7 +34,7 @@ nft_add_set_elements_from_file_chunked() (
     local nft_table_name="$2"
     local nft_set_name="$3"
     local chunk_size="${4:-5000}"
-    local octet elements
+    local octet elements status=0
 
     # Keep pipefail local to the import so a read error cannot look like an empty list.
     set -o pipefail
@@ -50,7 +50,10 @@ nft_add_set_elements_from_file_chunked() (
             }
         }
         END { if (count) print "" }
-    ' | while IFS= read -r elements; do
-        nft_add_set_elements "$nft_table_name" "$nft_set_name" "$elements" || exit 1
-    done
+    ' | {
+        while IFS= read -r elements; do
+            nft_add_set_elements "$nft_table_name" "$nft_set_name" "$elements" || status=1
+        done
+        exit "$status"
+    }
 )

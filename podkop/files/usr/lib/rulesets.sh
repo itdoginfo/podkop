@@ -71,7 +71,7 @@ patch_source_ruleset_rules_from_file() {
     local values_filepath="$3"
 
     local tmpfile
-    tmpfile=$(mktemp)
+    tmpfile=$(mktemp) || return 1
 
     if ! jq --arg key "$key" --rawfile values "$values_filepath" \
         '($values | split("\n") | map(select(length > 0))) as $value |
@@ -104,7 +104,7 @@ import_plain_list_to_local_source_ruleset() {
     local key="$4"
 
     local valid_filepath status
-    valid_filepath=$(mktemp)
+    valid_filepath=$(mktemp) || return 1
     status=0
     if ! filter_plain_list_file "$plain_list_filepath" "$type" "$valid_filepath"; then
         status=1
