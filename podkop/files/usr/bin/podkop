@@ -31,6 +31,86 @@ check_required_file "$PODKOP_LIB/rulesets.sh"
 . "$PODKOP_LIB/logging.sh"
 . "$PODKOP_LIB/rulesets.sh"
 
+LIST_LOCK=/var/lock/podkop-lists.lock
+LIST_TMPDIR=/var/lock/podkop-lists.tmp
+
+cancel_list_worker() {
+    # Revoke permission before closing FD 7, even if the child still ignores TERM.
+    : > "$LIST_LOCK.start"
+    kill -TERM "-$1" 2>/dev/null || kill -TERM "$1" 2>/dev/null
+}
+
+stop_list_update() {
+    local pid fd
+
+    read -r pid < "$LIST_LOCK" && [ "$pid" -gt 1 ] || return 0
+
+    # After SIGKILL a child may still hold the lock. Verify both group and session
+    # against a live holder before signalling a potentially reused PID.
+    for fd in /proc/[0-9]*/fd/8; do
+        [ "$fd" -ef "$LIST_LOCK" ] || continue
+        if awk -v pid="$pid" '{
+            sub(/^.*\) /, "")
+            matched = ($3 == pid && $4 == pid)
+        } END {
+            exit !matched
+        }' "${fd%/fd/8}/stat" 2>/dev/null; then
+            kill -TERM "-$pid" 2>/dev/null
+            return
+        fi
+    done
+}
+
+lock_lists() {
+    local action="$1" remaining=60
+
+    command -v flock >/dev/null && command -v setsid >/dev/null || {
+        log "List updates require flock and setsid" "error"
+        exit 1
+    }
+
+    # BusyBox flock has no -w. Never change the table while an importer still holds it.
+    exec 9>>"$LIST_LOCK"
+    while ! flock -n 9; do
+        if [ "$action" = list_update ]; then
+            log "Podkop is busy, skipping list update"
+            exit 0
+        fi
+        if [ "$remaining" -eq 0 ]; then
+            log "Timed out waiting for the list lock ($action)" "error"
+            exit 1
+        fi
+
+        stop_list_update
+        sleep 1
+        remaining=$((remaining - 1))
+    done
+    : > "$LIST_LOCK"
+    # SIGKILL skips the exit trap. Only the next lock owner can reclaim these files.
+    rm -rf "$LIST_TMPDIR"
+}
+
+case "$1" in
+start|stop|reload|restart|list_update)
+    lock_lists "$1"
+    ;;
+list_update_worker)
+    [ /proc/self/fd/9 -ef "$LIST_LOCK" ] && flock -n 9 || exit 1
+    # Distinguish a worker from a waiting command if its PID gets reused.
+    exec 8>&9 9>&-
+    if [ "$2" = cron ]; then
+        # The parent releases FD 7 after publishing the PID, or leaves the file empty on cancellation.
+        flock 7 && read -r allowed_pid <&7 && [ "$allowed_pid" = "$$" ] || exit 1
+        exec 7<&-
+    fi
+    echo "$$" > "$LIST_LOCK"
+    mkdir -m 700 "$LIST_TMPDIR" || exit 1
+    export TMPDIR="$LIST_TMPDIR"
+    trap 'rm -rf "$LIST_TMPDIR"' EXIT
+    trap 'exit 1' HUP INT TERM
+    ;;
+esac
+
 config_load "$PODKOP_CONFIG"
 
 check_requirements() {
@@ -137,21 +217,13 @@ start_main() {
     /etc/init.d/sing-box start
 
     log "Nice"
-    list_update &
-    echo $! > /var/run/podkop_list_update.pid
+    # Keep the list lock, but release procd's lock and the caller's SSH channel.
+    # shellcheck disable=SC3023
+    (exec 1000>&-; exec setsid "$0" list_update_worker) </dev/null >/dev/null 2>&1 &
 }
 
 stop_main() {
     log "Stopping the podkop"
-
-    if [ -f /var/run/podkop_list_update.pid ]; then
-        pid=$(cat /var/run/podkop_list_update.pid)
-        if kill -0 "$pid" 2> /dev/null; then
-            kill "$pid" 2> /dev/null
-            log "Stopped list_update"
-        fi
-        rm -f /var/run/podkop_list_update.pid
-    fi
 
     remove_cron_job
 
@@ -198,7 +270,11 @@ stop() {
     stop_main
 
     uci_set "podkop" "settings" "shutdown_correctly" 1
-    uci commit "podkop" && config_load "$PODKOP_CONFIG"
+    # Teardown is complete. A failed state write must not prevent procd from restarting the service.
+    if ! uci commit "podkop" || ! config_load "$PODKOP_CONFIG"; then
+        log "Failed to commit or reload Podkop shutdown state" "warn"
+        return 74
+    fi
 }
 
 reload() {
@@ -2748,6 +2824,25 @@ main)
     main
     ;;
 list_update)
+    # A forked shell can still inherit our signal trap until setsid runs.
+    exec 7>"$LIST_LOCK.start"
+    flock -n 7 || exit 1
+    interrupted=0
+    trap 'interrupted=1' INT TERM HUP
+    setsid "$0" list_update_worker cron 7<"$LIST_LOCK.start" &
+    worker=$!
+    trap 'cancel_list_worker "$worker"; exit 129' HUP
+    trap 'cancel_list_worker "$worker"; exit 130' INT
+    trap 'cancel_list_worker "$worker"; exit 143' TERM
+    if [ "$interrupted" -eq 0 ]; then
+        echo "$worker" >&7
+    else
+        cancel_list_worker "$worker"
+    fi
+    exec 7>&-
+    wait "$worker"
+    ;;
+list_update_worker)
     list_update
     ;;
 check_proxy)

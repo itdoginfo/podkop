@@ -24,7 +24,12 @@ start_service() {
 }
 
 stop_service() {
-    /usr/bin/podkop stop
+    local status
+    # rc.common ignores a plain return. Only a post-stop UCI error allows restart.
+    /usr/bin/podkop stop || {
+        status=$?
+        [ "$status" -eq 74 ] || exit "$status"
+    }
 }
 
 reload_service() {
