@@ -479,7 +479,15 @@ remove_cron_job() {
     log "The cron job removed"
 }
 
+# OpenWrt config_list_foreach discards callback exit codes. Keep the error across lists and sections.
+import_list_item() {
+    local item="$1" handler="$2"
+    shift 2
+    "$handler" "$item" "$@" || list_update_failed=1
+}
+
 list_update() {
+    local list_update_failed=0
     echolog "🔄 Starting lists update..."
 
     local nslookup_timeout=3
@@ -540,11 +548,11 @@ list_update() {
     config_foreach import_domains_from_remote_domain_lists "section"
     config_foreach import_subnets_from_remote_subnet_lists "section"
 
-    if [ $? -eq 0 ]; then
-        echolog "✅ Lists update completed successfully"
-    else
+    if [ "$list_update_failed" -ne 0 ]; then
         echolog "❌ Lists update failed"
+        return 1
     fi
+    echolog "✅ Lists update completed successfully"
 }
 
 # sing-box funcs
@@ -1327,11 +1335,12 @@ import_community_subnet_lists() {
     config_get community_lists "$section" "community_lists"
     if [ -n "$community_lists" ]; then
         log "Importing community subnet lists for '$section' section"
-        config_list_foreach "$section" "community_lists" import_community_service_subnet_list_handler
+        config_list_foreach "$section" "community_lists" import_list_item import_community_service_subnet_list_handler
     fi
 }
 
 import_community_service_subnet_list_handler() {
+    local status=0
     local service="$1"
 
     case "$service" in
@@ -1383,12 +1392,13 @@ import_community_service_subnet_list_handler() {
     fi
 
     if [ "$service" = "discord" ]; then
-        nft_add_set_elements_from_file_chunked "$tmpfile" "$NFT_TABLE_NAME" "$NFT_DISCORD_SET_NAME"
+        nft_add_set_elements_from_file_chunked "$tmpfile" "$NFT_TABLE_NAME" "$NFT_DISCORD_SET_NAME" || status=1
     else
-        nft_add_set_elements_from_file_chunked "$tmpfile" "$NFT_TABLE_NAME" "$NFT_COMMON_SET_NAME"
+        nft_add_set_elements_from_file_chunked "$tmpfile" "$NFT_TABLE_NAME" "$NFT_COMMON_SET_NAME" || status=1
     fi
 
     rm -f "$tmpfile"
+    return "$status"
 }
 
 import_domains_from_remote_domain_lists() {
@@ -1397,7 +1407,7 @@ import_domains_from_remote_domain_lists() {
     config_get remote_domain_lists "$section" "remote_domain_lists"
     if [ -n "$remote_domain_lists" ]; then
         log "Importing domains from remote domain lists for '$section' section"
-        config_list_foreach "$section" "remote_domain_lists" import_domains_from_remote_domain_list_handler "$section"
+        config_list_foreach "$section" "remote_domain_lists" import_list_item import_domains_from_remote_domain_list_handler "$section"
     fi
 }
 
@@ -1422,6 +1432,7 @@ import_domains_from_remote_domain_list_handler() {
 }
 
 import_domains_from_remote_plain_file() {
+    local status=0
     local url="$1"
     local section="$2"
 
@@ -1439,9 +1450,10 @@ import_domains_from_remote_plain_file() {
     convert_crlf_to_lf "$tmpfile"
     ruleset_tag=$(get_ruleset_tag "$section" "remote" "domains")
     ruleset_filepath="$TMP_RULESET_FOLDER/$ruleset_tag.json"
-    import_plain_domain_list_to_local_source_ruleset_chunked "$tmpfile" "$ruleset_filepath"
+    import_plain_domain_list_to_local_source_ruleset_chunked "$tmpfile" "$ruleset_filepath" || status=1
 
     rm -f "$tmpfile"
+    return "$status"
 }
 
 import_subnets_from_remote_subnet_lists() {
@@ -1450,7 +1462,7 @@ import_subnets_from_remote_subnet_lists() {
     config_get remote_subnet_lists "$section" "remote_subnet_lists"
     if [ -n "$remote_subnet_lists" ]; then
         log "Importing subnets from remote subnet lists for '$section' section"
-        config_list_foreach "$section" "remote_subnet_lists" import_subnets_from_remote_subnet_list_handler "$section"
+        config_list_foreach "$section" "remote_subnet_lists" import_list_item import_subnets_from_remote_subnet_list_handler "$section"
     fi
 }
 
@@ -1480,6 +1492,7 @@ import_subnets_from_remote_subnet_list_handler() {
 }
 
 import_subnets_from_remote_json_file() {
+    local status=0
     local url="$1"
     local json_tmpfile subnets_tmpfile http_proxy_address
     json_tmpfile="$(mktemp)"
@@ -1494,11 +1507,13 @@ import_subnets_from_remote_json_file() {
     fi
 
     extract_ip_cidr_from_json_ruleset_to_file "$json_tmpfile" "$subnets_tmpfile"
-    nft_add_set_elements_from_file_chunked "$subnets_tmpfile" "$NFT_TABLE_NAME" "$NFT_COMMON_SET_NAME"
+    nft_add_set_elements_from_file_chunked "$subnets_tmpfile" "$NFT_TABLE_NAME" "$NFT_COMMON_SET_NAME" || status=1
     rm -f "$json_tmpfile" "$subnets_tmpfile"
+    return "$status"
 }
 
 import_subnets_from_remote_srs_file() {
+    local status=0
     local url="$1"
 
     local binary_tmpfile json_tmpfile subnets_tmpfile http_proxy_address
@@ -1520,11 +1535,13 @@ import_subnets_from_remote_srs_file() {
     fi
 
     extract_ip_cidr_from_json_ruleset_to_file "$json_tmpfile" "$subnets_tmpfile"
-    nft_add_set_elements_from_file_chunked "$subnets_tmpfile" "$NFT_TABLE_NAME" "$NFT_COMMON_SET_NAME"
+    nft_add_set_elements_from_file_chunked "$subnets_tmpfile" "$NFT_TABLE_NAME" "$NFT_COMMON_SET_NAME" || status=1
     rm -f "$binary_tmpfile" "$json_tmpfile" "$subnets_tmpfile"
+    return "$status"
 }
 
 import_subnets_from_remote_plain_file() {
+    local status=0
     local url="$1"
     local section="$2"
 
@@ -1543,10 +1560,11 @@ import_subnets_from_remote_plain_file() {
 
     ruleset_tag=$(get_ruleset_tag "$section" "remote" "subnets")
     ruleset_filepath="$TMP_RULESET_FOLDER/$ruleset_tag.json"
-    import_plain_subnet_list_to_local_source_ruleset_chunked "$tmpfile" "$ruleset_filepath"
-    nft_add_set_elements_from_file_chunked "$tmpfile" "$NFT_TABLE_NAME" "$NFT_COMMON_SET_NAME"
+    import_plain_subnet_list_to_local_source_ruleset_chunked "$tmpfile" "$ruleset_filepath" || status=1
+    nft_add_set_elements_from_file_chunked "$tmpfile" "$NFT_TABLE_NAME" "$NFT_COMMON_SET_NAME" || status=1
 
     rm -f "$tmpfile"
+    return "$status"
 }
 
 ## Support functions
