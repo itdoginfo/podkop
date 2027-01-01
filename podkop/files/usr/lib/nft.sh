@@ -29,42 +29,28 @@ nft_add_set_elements() {
     nft add element inet "$table" "$set" "{ $elements }"
 }
 
-nft_add_set_elements_from_file_chunked() {
+nft_add_set_elements_from_file_chunked() (
     local filepath="$1"
     local nft_table_name="$2"
     local nft_set_name="$3"
     local chunk_size="${4:-5000}"
+    local octet elements
 
-    local array count
-    count=0
-    while IFS= read -r line; do
-        line=$(echo "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-
-        [ -z "$line" ] && continue
-
-        if ! is_ipv4 "$line" && ! is_ipv4_cidr "$line"; then
-            log "'$line' is not IPv4 or IPv4 CIDR" "debug"
-            continue
-        fi
-
-        if [ -z "$array" ]; then
-            array="$line"
-        else
-            array="$array,$line"
-        fi
-
-        count=$((count + 1))
-
-        if [ "$count" = "$chunk_size" ]; then
-            log "Adding $count elements to nft set $nft_set_name" "debug"
-            nft_add_set_elements "$nft_table_name" "$nft_set_name" "$array"
-            array=""
-            count=0
-        fi
-    done < "$filepath"
-
-    if [ -n "$array" ]; then
-        log "Adding $count elements to nft set $nft_set_name" "debug"
-        nft_add_set_elements "$nft_table_name" "$nft_set_name" "$array"
-    fi
-}
+    # Keep pipefail local to the import so a read error cannot look like an empty list.
+    set -o pipefail
+    octet='(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])'
+    sed -nE "s#^[[:space:]]*((${octet}[.]){3}${octet}(/(3[0-2]|[12]?[0-9]))?)[[:space:]]*\$#\\1#p" < "$filepath" |
+    awk -v size="$chunk_size" '
+        BEGIN { if (size !~ /^[1-9][0-9]*$/ || size > 5000) size = 5000 }
+        {
+            printf "%s%s", (count ? "," : ""), $0
+            if (++count == size) {
+                print ""
+                count = 0
+            }
+        }
+        END { if (count) print "" }
+    ' | while IFS= read -r elements; do
+        nft_add_set_elements "$nft_table_name" "$nft_set_name" "$elements" || exit 1
+    done
+)
